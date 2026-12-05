@@ -1,8 +1,9 @@
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.processors.aggregators.llm_context import LLMContext
 
-from iona.bot import GREETING_INSTRUCTION, register_event_handlers_inplace
+from iona.bot import register_event_handlers_inplace
 from iona.config import load_settings
+from iona.prompts import build_greeting_instruction
 
 
 class FakeTransport:
@@ -46,7 +47,7 @@ async def test_greets_on_connect():
     transport, worker, _, context = wire(load_settings())
     await transport.handlers["on_client_connected"](transport, object())
     contents = [message.get("content") for message in context.get_messages()]
-    assert GREETING_INSTRUCTION in contents
+    assert build_greeting_instruction(load_settings()) in contents
     assert any(isinstance(frame, LLMRunFrame) for frame in worker.queued)
 
 

@@ -12,10 +12,9 @@ from pipecat.workers.runner import WorkerRunner
 
 from iona.config import Settings
 from iona.pipeline import build_context, build_processors, build_worker
+from iona.prompts import build_greeting_instruction
 from iona.providers import create_llm, create_stt, create_tts
 from iona.tools import build_tools, register_tools_inplace
-
-GREETING_INSTRUCTION = "Greet the user briefly."
 
 
 def create_transport(connection: SmallWebRTCConnection) -> SmallWebRTCTransport:
@@ -37,7 +36,7 @@ def register_event_handlers_inplace(
         logger.info("Client connected")
         if not settings.agent.greet_on_connect:
             return
-        context.add_message({"role": "user", "content": GREETING_INSTRUCTION})
+        context.add_message({"role": "user", "content": build_greeting_instruction(settings)})
         await worker.queue_frames([LLMRunFrame()])
 
     @transport.event_handler("on_client_disconnected")
