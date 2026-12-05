@@ -39,11 +39,19 @@ model = "claude-haiku-5-5"
 max_tokens = 300
 
 [tts]
-# Providers: piper (local)
+# Providers: piper (local, fast on CPU), kokoro (local, more natural, needs a fast CPU or GPU)
 provider = "piper"
-voice = "en_US-lessac-medium"
-# Voice models are stored here (scripts/download_models.sh, or downloaded on first use).
+# Piper voice name, or a Kokoro voice ID such as bm_george, bm_lewis or bm_fable.
+voice = "en_GB-alan-medium"
+# Piper multi-speaker voices only: speaker name or index, e.g. "obadiah" for en_GB-semaine-medium.
+# speaker = "obadiah"
+# Speaking rate; above 1 is faster.
+speed = 1.0
+# Piper voice models are stored here (scripts/download_models.sh, or downloaded on first use).
 models_dir = "models/piper"
+# Kokoro model files (WITH_KOKORO=1 scripts/download_models.sh).
+kokoro_model = "models/kokoro/kokoro-v1.0.onnx"
+kokoro_voices = "models/kokoro/voices-v1.0.bin"
 use_cuda = false
 
 [agent]

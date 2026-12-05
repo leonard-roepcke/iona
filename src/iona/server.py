@@ -16,6 +16,7 @@ from pipecat.transports.smallwebrtc.request_handler import (
 
 from iona import __version__
 from iona.config import Settings
+from iona.providers.tts import preload_tts
 from iona.providers.whisper import preload_whisper
 
 BotRunner = Callable[[SmallWebRTCConnection, Settings], Awaitable[None]]
@@ -101,6 +102,7 @@ def add_web_ui_inplace(app: FastAPI, settings: Settings) -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if app.state.preload_models:
         await asyncio.to_thread(preload_whisper, app.state.settings)
+        await asyncio.to_thread(preload_tts, app.state.settings)
     yield
     await app.state.webrtc_handler.close()
 

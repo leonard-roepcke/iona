@@ -150,18 +150,70 @@ def test_whisper_factory_arguments(monkeypatch):
     assert "en" in str(service_settings.language).lower()
 
 
+class FakeVoiceConfig:
+    speaker_id_map = {"prudence": 0, "obadiah": 2}
+    length_scale = 1.2
+
+
+class FakePiperVoice:
+    config = FakeVoiceConfig()
+
+
 def test_piper_factory_arguments(monkeypatch):
-    import pipecat.services.piper.tts as piper_module
+    import iona.providers.tts as tts_module
 
-    class FakePiper(RecordingService):
-        Settings = piper_module.PiperTTSService.Settings
+    loads = []
 
-    monkeypatch.setattr(piper_module, "PiperTTSService", FakePiper)
+    def fake_load(model_path, use_cuda):
+        loads.append((Path(model_path), use_cuda))
+        return FakePiperVoice()
+
+    monkeypatch.setattr(tts_module, "load_piper_voice", fake_load)
+    monkeypatch.setattr(tts_module, "shared_piper_class", lambda base: RecordingService)
     settings = load_settings(
-        tts={"voice": "en_GB-alan-low", "models_dir": "voices", "use_cuda": True}
+        tts={
+            "voice": "en_GB-semaine-medium",
+            "speaker": "obadiah",
+            "speed": 1.5,
+            "models_dir": "voices",
+            "use_cuda": True,
+        }
     )
     tts = create_tts(settings)
-    assert isinstance(tts, FakePiper)
-    assert Path(tts.kwargs["download_dir"]) == Path("voices")
-    assert tts.kwargs["use_cuda"] is True
-    assert tts.kwargs["settings"].voice == "en_GB-alan-low"
+    assert loads == [(Path("voices/en_GB-semaine-medium.onnx"), True)]
+    assert isinstance(tts.kwargs["voice"], FakePiperVoice)
+    service_settings = tts.kwargs["settings"]
+    assert service_settings.voice == "en_GB-semaine-medium"
+    assert service_settings.speaker_id == 2
+    assert service_settings.length_scale == pytest.approx(0.8)
+    assert tts.kwargs["stop_frame_timeout_s"] > 3.0
+    assert tts.kwargs["text_transforms"]
+
+
+def test_kokoro_factory_arguments(monkeypatch):
+    import iona.providers.tts as tts_module
+
+    loads = []
+
+    def fake_load(model_path, voices_path):
+        loads.append((model_path, voices_path))
+        return "kokoro-model"
+
+    monkeypatch.setattr(tts_module, "load_kokoro", fake_load)
+    monkeypatch.setattr(tts_module, "shared_kokoro_class", lambda base: RecordingService)
+    settings = load_settings(
+        tts={
+            "provider": "kokoro",
+            "voice": "bm_george",
+            "speed": 1.1,
+            "kokoro_model": "k.onnx",
+            "kokoro_voices": "v.bin",
+        }
+    )
+    tts = create_tts(settings)
+    assert loads == [("k.onnx", "v.bin")]
+    assert tts.kwargs["kokoro"] == "kokoro-model"
+    service_settings = tts.kwargs["settings"]
+    assert service_settings.voice == "bm_george"
+    assert service_settings.speed == 1.1
+    assert str(service_settings.language) == "en-GB"
