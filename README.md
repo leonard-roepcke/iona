@@ -178,6 +178,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for coding style and workflow.
 - Smart home integration, starting with a Home Assistant provider
 - Wake word detection
 - More voices and languages
+- Hand tracking and gestures (see [docs/future-ideas.md](docs/future-ideas.md))
 
 ## Security
 
