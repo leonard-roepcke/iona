@@ -53,6 +53,6 @@ name = "Iona"
 greet_on_connect = true
 
 [tools]
-enabled = ["get_time", "list_devices", "set_device_power"]
+enabled = ["get_time", "list_devices", "set_device_power", "end_call"]
 # fake (in-memory demo devices) or none
 smart_home_provider = "fake"

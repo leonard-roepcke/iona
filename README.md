@@ -22,7 +22,8 @@ The long-term goal is a home assistant that can control smart home devices throu
 - Local speech-to-text with Whisper (faster-whisper)
 - Pluggable LLMs: Claude (Anthropic, default), Ollama, or any OpenAI-compatible API
 - Local text-to-speech with Piper
-- Tool calling: current time, plus a smart home tool set backed by a fake in-memory provider (ready for real integrations)
+- Direct, efficient assistant personality: answers first, acts without needless questions, confirms in a few words
+- Tool calling: current time, a smart home tool set backed by a fake in-memory provider (ready for real integrations), and `end_call`, which lets Iona say goodbye and hang up when the conversation is over
 - Browser UI with live transcripts, usable from GitHub Pages or `http://localhost:7860`
 - Configuration via `config.toml`, `.env` and `IONA_` environment variables
 - Provider registry that makes adding new STT, LLM and TTS backends a few lines of code
@@ -38,7 +39,7 @@ flowchart LR
         VAD["Silero VAD"] --> STT["STT: Whisper"]
         STT --> LLM["LLM: Claude / Ollama /<br/>OpenAI-compatible"]
         LLM --> TTS["TTS: Piper"]
-        LLM <--> Tools["Tools: get_time,<br/>smart home (stub)"]
+        LLM <--> Tools["Tools: get_time, end_call,<br/>smart home (stub)"]
     end
     TTS -->|audio| UI
 ```
@@ -98,7 +99,7 @@ Settings are read in this order (highest priority first):
 | `[llm]` | `anthropic` | `model = "claude-haiku-5-5"`, `base_url`, `temperature` (unset), `max_tokens = 300` |
 | `[tts]` | `piper` | `voice = "en_US-lessac-medium"`, `models_dir = "models/piper"` |
 | `[agent]` | | `name = "Iona"`, `system_prompt`, `greet_on_connect = true` |
-| `[tools]` | | `enabled = ["get_time", "list_devices", "set_device_power"]`, `smart_home_provider = "fake"` |
+| `[tools]` | | `enabled = ["get_time", "list_devices", "set_device_power", "end_call"]`, `smart_home_provider = "fake"` |
 | `[server]` | | `host = "127.0.0.1"`, `port = 7860`, `cors_origins`, `web_dir = "web/dist"` |
 
 Examples using environment variables:
@@ -139,6 +140,7 @@ Pick a model that supports tool calling if you want the tools to work.
 
 - **New STT/LLM/TTS provider:** write a factory `Callable[[Settings], Service]` and register it with `@LLM_REGISTRY.register("name")` (or `STT_REGISTRY` / `TTS_REGISTRY`), then select it with `IONA_LLM__PROVIDER=name`.
 - **New tool:** create a `Tool` (name, description, JSON-schema properties, required args, async handler) and add it to `build_tools`.
+- **New agent capability:** let the handler return a `ToolResult` with frames to push into the pipeline (speech, RTVI messages, ending the session), like `end_call`.
 - **Smart home:** implement `SmartHomeProvider` (`list_devices`, `set_power`) and register it in `SMART_HOME_PROVIDERS`.
 
 Full guide with examples: [docs/extending.md](docs/extending.md).

@@ -1,6 +1,6 @@
 # Extending Iona
 
-Iona has three extension points: providers (STT, LLM, TTS), tools, and smart home providers. All examples follow the project [coding style](../CONTRIBUTING.md#coding-style).
+Iona has four extension points: providers (STT, LLM, TTS), tools, agent capabilities (tools that act on the session), and smart home providers. All examples follow the project [coding style](../CONTRIBUTING.md#coding-style).
 
 ## Adding a provider
 
@@ -97,6 +97,47 @@ To wire it in:
 `build_tools` filters by `tools.enabled`; the pipeline converts the tools with `to_tools_schema` for the LLM context and registers handlers with `register_tools_inplace`.
 
 Keep tool results short and factual. The LLM turns them into a spoken answer.
+
+## Adding an agent capability
+
+Some tools act on the session itself rather than returning data: speaking a fixed line, notifying the browser, muting, ending the call. Such a handler stays a pure async function, but returns a `ToolResult` from `iona.tools.base` that describes the effects. `make_pipecat_handler` carries them out:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `value` | `Any` | Result stored in the LLM context as the tool result |
+| `run_llm` | `bool \| None` | `False` stops the LLM from answering the result; `None` keeps Pipecat's default |
+| `frames_before` | `tuple[Frame, ...]` | Frames pushed downstream from the LLM before the result is delivered |
+| `frames_after` | `tuple[Frame, ...]` | Frames pushed downstream from the LLM after the result is delivered |
+
+Frames are pushed downstream in order, so they queue behind what the LLM already produced. Useful frames: `TTSSpeakFrame` (say something), `RTVIServerMessageFrame` (custom message to the client), `EndWorkerFrame` (graceful end after everything queued has played), `InterruptionWorkerFrame` (stop the current speech).
+
+Handlers that return a plain value keep working unchanged; `execute_tool` still turns exceptions into `{"error": ...}`.
+
+### Example: the built-in `end_call`
+
+`src/iona/tools/session.py`:
+
+```python
+def end_call_result(farewell: str) -> ToolResult:
+    return ToolResult(
+        value={"status": "ending call"},
+        run_llm=False,
+        frames_before=(TTSSpeakFrame(text=farewell),),
+        frames_after=(
+            RTVIServerMessageFrame(data=dict(CALL_ENDED_MESSAGE)),
+            EndWorkerFrame(reason=END_CALL_REASON),
+        ),
+    )
+```
+
+The farewell is spoken, the result is stored without a new LLM turn, the client receives `{"type": "call-ended", "reason": "agent"}`, and the worker ends once the farewell has finished playing (see [architecture](architecture.md#ending-the-call-from-the-server)).
+
+To add your own capability:
+
+1. Write a `make_<name>_tool()` factory in `src/iona/tools/session.py` (or a new module) whose handler returns a `ToolResult`.
+2. Add it to `build_tools` and its name to `tools.enabled`.
+3. Tell the model when to use it in `DEFAULT_SYSTEM_PROMPT` (`src/iona/prompts.py`) and in the tool description.
+4. Test the handler's `ToolResult` directly, and the effect at frame level with `run_test` as in `tests/test_pipeline.py::test_end_call_ends_pipeline_after_farewell_is_spoken`.
 
 ## Implementing a smart home provider
 

@@ -1,6 +1,8 @@
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 from pipecat.frames.frames import (
+    EndFrame,
     FunctionCallFromLLM,
     LLMContextFrame,
     LLMFullResponseEndFrame,
@@ -9,12 +11,14 @@ from pipecat.frames.frames import (
     TextFrame,
     TranscriptionFrame,
     TTSAudioRawFrame,
+    TTSSpeakFrame,
     TTSTextFrame,
 )
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.frame_processor import FrameProcessor
+from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 from pipecat.services.llm_service import LLMService
 from pipecat.tests.utils import SleepFrame, run_test
 from pipecat.utils.time import time_now_iso8601
@@ -25,6 +29,7 @@ from iona.tools import build_tools, register_tools_inplace
 
 USER_TEXT = "What time is it?"
 REPLY_TEXT = "It is five past two."
+FAREWELL = "Goodbye, Leonard."
 FIXED_MOMENT = datetime(2026, 12, 5, 14, 5, tzinfo=timezone(timedelta(hours=1), "CET"))
 
 
@@ -55,9 +60,10 @@ class FakeSTT(FrameProcessor):
 
 
 class FakeLLM(LLMService):
-    def __init__(self, call_tool=None, **kwargs):
+    def __init__(self, call_tool=None, tool_arguments=None, **kwargs):
         super().__init__(**kwargs)
         self.call_tool = call_tool
+        self.tool_arguments = tool_arguments or {}
         self.seen_messages = []
 
     async def process_frame(self, frame, direction):
@@ -78,7 +84,7 @@ class FakeLLM(LLMService):
         call = FunctionCallFromLLM(
             function_name=self.call_tool,
             tool_call_id="call-1",
-            arguments={},
+            arguments=dict(self.tool_arguments),
             context=context,
         )
         await self.push_frame(LLMFullResponseStartFrame())
@@ -89,7 +95,7 @@ class FakeLLM(LLMService):
 class FakeTTS(FrameProcessor):
     async def process_frame(self, frame, direction):
         await super().process_frame(frame, direction)
-        if not isinstance(frame, LLMTextFrame):
+        if not isinstance(frame, (LLMTextFrame, TTSSpeakFrame)):
             await self.push_frame(frame, direction)
             return
         audio = TTSAudioRawFrame(audio=b"\x00" * 640, sample_rate=16000, num_channels=1)
@@ -134,7 +140,7 @@ def test_build_context_carries_tools():
     context = build_context(settings, build_tools(settings))
     assert isinstance(context, LLMContext)
     tool_names = [tool.name for tool in context.tools.standard_tools]
-    assert tool_names == ["get_time", "list_devices", "set_device_power"]
+    assert tool_names == ["get_time", "list_devices", "set_device_power", "end_call"]
 
 
 def test_build_processors_order():
@@ -186,3 +192,32 @@ async def test_function_call_runs_registered_tool():
     assert len(llm.seen_messages) >= 2
     assert any(isinstance(frame, TTSAudioRawFrame) for frame in down)
     assert any(REPLY_TEXT in text for text in assistant_contents(context))
+
+
+def first_index(frames, predicate):
+    return next(i for i, frame in enumerate(frames) if predicate(frame))
+
+
+async def test_end_call_ends_pipeline_after_farewell_is_spoken():
+    settings = load_settings()
+    tools = build_tools(settings, clock=fixed_clock)
+    context = build_context(settings, tools)
+    llm = FakeLLM(call_tool="end_call", tool_arguments={"farewell": FAREWELL})
+    register_tools_inplace(llm, tools)
+    down, _ = await asyncio.wait_for(
+        run_test(
+            make_pipeline(llm, context),
+            frames_to_send=[user_says("Thanks, that's all.")],
+            send_end_frame=False,
+        ),
+        timeout=10,
+    )
+    audio_at = first_index(down, lambda frame: isinstance(frame, TTSAudioRawFrame))
+    message_at = first_index(down, lambda frame: isinstance(frame, RTVIServerMessageFrame))
+    end_at = first_index(down, lambda frame: isinstance(frame, EndFrame))
+    assert audio_at < end_at
+    assert not any(isinstance(frame, TTSAudioRawFrame) for frame in down[end_at:])
+    assert message_at < end_at
+    assert down[message_at].data == {"type": "call-ended", "reason": "agent"}
+    assert down[end_at].reason == "agent"
+    assert len(llm.seen_messages) == 1

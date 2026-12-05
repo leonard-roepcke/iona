@@ -13,7 +13,7 @@ Iona consists of two parts:
 | Voice activity detection | `SileroVADAnalyzer` | local |
 | Speech-to-text | `WhisperSTTService` (faster-whisper, `base.en`, int8) | local |
 | Language model | `AnthropicLLMService`, `OLLamaLLMService` or `OpenAILLMService` | cloud or local |
-| Tools | `get_time`, `list_devices`, `set_device_power` | local |
+| Tools | `get_time`, `list_devices`, `set_device_power`, `end_call` | local |
 | Text-to-speech | `PiperTTSService` (`en_US-lessac-medium`) | local |
 | Orchestration | `PipelineWorker` + `WorkerRunner` | local |
 
@@ -42,7 +42,26 @@ flowchart LR
 
 `PipelineWorker` enables RTVI automatically, so the browser receives user and bot transcripts as RTVI events over the WebRTC data channel.
 
-On connect, if `agent.greet_on_connect` is true, the bot adds the instruction "Greet the user briefly." to the context and queues an `LLMRunFrame`, so Iona speaks first. On disconnect, the worker is cancelled.
+On connect, if `agent.greet_on_connect` is true, the bot adds a short greeting instruction (`build_greeting_instruction`, at most three words such as "Yes, Leonard?") to the context and queues an `LLMRunFrame`, so Iona speaks first. On a client disconnect, the worker is cancelled.
+
+## Ending the call from the server
+
+When the conversation is over, the LLM calls the `end_call` tool with a short `farewell`. The handler returns a `ToolResult` and `make_pipecat_handler` turns it into frames pushed downstream from the LLM, in this order:
+
+1. `TTSSpeakFrame(farewell)`: the goodbye is synthesised and queued for playback.
+2. The function result goes into the context with `run_llm=False`, so the LLM does not answer again.
+3. `RTVIServerMessageFrame` with `{"type": "call-ended", "reason": "agent"}`: the RTVI observer sends it to the client right away as an RTVI `server-message`.
+4. `EndWorkerFrame(reason="agent")`: it travels behind the farewell; when it reaches the end of the pipeline the worker queues an `EndFrame`. The output transport plays all queued audio before it stops on that `EndFrame`, then closes the WebRTC connection.
+
+So the client first receives the `call-ended` server message, then hears the complete farewell, then sees a normal server-side disconnect.
+
+Client message (RTVI envelope):
+
+```json
+{"label": "rtvi-ai", "type": "server-message", "data": {"type": "call-ended", "reason": "agent"}}
+```
+
+With `@pipecat-ai/client-js`, handle it in `onServerMessage` (or the `serverMessage` event).
 
 ## Module map
 
@@ -51,7 +70,8 @@ src/iona/
 ├── __init__.py          __version__
 ├── __main__.py          main(argv): CLI (--host, --port, --config), runs uvicorn
 ├── config.py            Settings, nested settings models, load_settings()
-├── prompts.py           DEFAULT_SYSTEM_PROMPT, build_system_prompt(settings)
+├── prompts.py           DEFAULT_SYSTEM_PROMPT, build_system_prompt(settings),
+│                        build_greeting_instruction(settings)
 ├── server.py            create_app(settings, bot_runner): FastAPI app, CORS, PNA, routes
 ├── bot.py               run_bot(connection, settings): builds and runs one session
 ├── pipeline.py          build_processors(), build_context(), build_worker()
@@ -60,9 +80,10 @@ src/iona/
 │   └── registry.py      ProviderRegistry, UnknownProviderError
 └── tools/
     ├── __init__.py      SMART_HOME_PROVIDERS, build_tools()
-    ├── base.py          Tool, to_function_schema, to_tools_schema, execute_tool,
-    │                    make_pipecat_handler, register_tools_inplace
+    ├── base.py          Tool, ToolResult, to_function_schema, to_tools_schema,
+    │                    execute_tool, make_pipecat_handler, register_tools_inplace
     ├── builtin.py       make_time_tool()
+    ├── session.py       make_end_call_tool(): agent capabilities that act on the session
     └── smart_home.py    Device, SmartHomeProvider, FakeSmartHomeProvider,
                          DeviceNotFoundError, make_smart_home_tools()
 ```

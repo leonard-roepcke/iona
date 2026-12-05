@@ -71,14 +71,14 @@ Providers:
 | TOML key | Env var | Default | Description |
 | --- | --- | --- | --- |
 | `agent.name` | `IONA_AGENT__NAME` | `"Iona"` | Name the assistant uses for itself. |
-| `agent.system_prompt` | `IONA_AGENT__SYSTEM_PROMPT` | none | Custom system prompt. If unset, the built-in `DEFAULT_SYSTEM_PROMPT` is used with `agent.name` filled in. |
+| `agent.system_prompt` | `IONA_AGENT__SYSTEM_PROMPT` | none | Custom system prompt. If unset, the built-in `DEFAULT_SYSTEM_PROMPT` (direct, concise assistant for Leonard, spoken-friendly, knows when to use `end_call`) is used with `agent.name` filled in. A custom prompt should tell the model when to call `end_call` if that tool is enabled. |
 | `agent.greet_on_connect` | `IONA_AGENT__GREET_ON_CONNECT` | `true` | Iona greets you when you connect. |
 
 ## Tools
 
 | TOML key | Env var | Default | Description |
 | --- | --- | --- | --- |
-| `tools.enabled` | `IONA_TOOLS__ENABLED` | `["get_time", "list_devices", "set_device_power"]` | Tools offered to the LLM. Use `[]` to disable all. |
+| `tools.enabled` | `IONA_TOOLS__ENABLED` | `["get_time", "list_devices", "set_device_power", "end_call"]` | Tools offered to the LLM. Use `[]` to disable all. Remove `end_call` if Iona should never hang up by herself. |
 | `tools.smart_home_provider` | `IONA_TOOLS__SMART_HOME_PROVIDER` | `"fake"` | `fake` (in-memory demo devices) or `none`. |
 
 ## Secrets
@@ -113,7 +113,7 @@ name = "Iona"
 greet_on_connect = true
 
 [tools]
-enabled = ["get_time", "list_devices", "set_device_power"]
+enabled = ["get_time", "list_devices", "set_device_power", "end_call"]
 smart_home_provider = "fake"
 ```
 

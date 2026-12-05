@@ -4,11 +4,15 @@ from types import SimpleNamespace
 import pytest
 from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
+from pipecat.frames.frames import EndWorkerFrame, TTSSpeakFrame
+from pipecat.processors.frame_processor import FrameDirection
+from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 
 from iona.config import load_settings
 from iona.tools import SMART_HOME_PROVIDERS, build_tools
 from iona.tools.base import (
     Tool,
+    ToolResult,
     execute_tool,
     make_pipecat_handler,
     register_tools_inplace,
@@ -16,6 +20,7 @@ from iona.tools.base import (
     to_tools_schema,
 )
 from iona.tools.builtin import make_time_tool
+from iona.tools.session import make_end_call_tool
 from iona.tools.smart_home import (
     DeviceNotFoundError,
     FakeSmartHomeProvider,
@@ -189,7 +194,8 @@ def test_smart_home_providers_registry():
 
 def test_build_tools_default():
     tools = build_tools(load_settings(), clock=fixed_clock)
-    assert [tool.name for tool in tools] == ["get_time", "list_devices", "set_device_power"]
+    names = [tool.name for tool in tools]
+    assert names == ["get_time", "list_devices", "set_device_power", "end_call"]
 
 
 def test_build_tools_filtered():
@@ -241,3 +247,92 @@ async def test_register_tools_inplace():
     params, results = make_params({"text": "via registry"})
     await llm.registered["second"](params)
     assert results == [{"echo": {"text": "via registry"}}]
+
+
+class RecordingProcessor:
+    def __init__(self):
+        self.pushed = []
+
+    async def push_frame(self, frame, direction):
+        self.pushed.append((frame, direction))
+
+
+async def effect_handler(arguments):
+    return ToolResult(
+        value={"ok": True},
+        run_llm=False,
+        frames_before=(TTSSpeakFrame(text="before"),),
+        frames_after=(EndWorkerFrame(),),
+    )
+
+
+def make_recording_params(arguments, llm):
+    results = []
+
+    async def result_callback(result, *, properties=None):
+        results.append((result, properties))
+
+    params = SimpleNamespace(arguments=arguments, llm=llm, result_callback=result_callback)
+    return params, results
+
+
+async def test_tool_result_effects_are_pushed_around_the_result():
+    handler = make_pipecat_handler([make_echo_tool(handler=effect_handler)], "echo")
+    llm = RecordingProcessor()
+    pushed_when_result_arrived = []
+    params, results = make_recording_params({}, llm)
+    original_callback = params.result_callback
+
+    async def result_callback(result, *, properties=None):
+        pushed_when_result_arrived.extend(llm.pushed)
+        await original_callback(result, properties=properties)
+
+    params.result_callback = result_callback
+    await handler(params)
+    assert [type(frame) for frame, _ in pushed_when_result_arrived] == [TTSSpeakFrame]
+    assert [type(frame) for frame, _ in llm.pushed] == [TTSSpeakFrame, EndWorkerFrame]
+    assert all(direction == FrameDirection.DOWNSTREAM for _, direction in llm.pushed)
+    value, properties = results[0]
+    assert value == {"ok": True}
+    assert properties.run_llm is False
+
+
+async def test_plain_result_keeps_default_properties():
+    handler = make_pipecat_handler([make_echo_tool()], "echo")
+    params, results = make_recording_params({"text": "hi"}, None)
+    await handler(params)
+    assert results == [({"echo": {"text": "hi"}}, None)]
+
+
+def test_end_call_schema():
+    tool = make_end_call_tool()
+    assert tool.name == "end_call"
+    assert tool.required == ("farewell",)
+    assert "farewell" in tool.properties
+
+
+async def test_end_call_speaks_farewell_then_ends():
+    result = await make_end_call_tool().handler({"farewell": "Goodbye, Leonard."})
+    assert isinstance(result, ToolResult)
+    assert result.run_llm is False
+    assert [frame.text for frame in result.frames_before] == ["Goodbye, Leonard."]
+    message, end = result.frames_after
+    assert isinstance(message, RTVIServerMessageFrame)
+    assert message.data == {"type": "call-ended", "reason": "agent"}
+    assert isinstance(end, EndWorkerFrame)
+
+
+async def test_end_call_without_farewell_uses_default():
+    result = await make_end_call_tool().handler({"farewell": "  "})
+    assert result.frames_before[0].text == "Goodbye, Leonard."
+
+
+def test_end_call_can_be_disabled():
+    settings = load_settings(tools={"enabled": ["get_time"]})
+    assert "end_call" not in [tool.name for tool in build_tools(settings)]
+
+
+def test_end_call_registered_on_llm():
+    llm = RecordingLLM()
+    register_tools_inplace(llm, build_tools(load_settings()))
+    assert "end_call" in llm.registered

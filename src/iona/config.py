@@ -60,7 +60,7 @@ class AgentSettings(BaseModel):
 
 class ToolSettings(BaseModel):
     enabled: list[str] = Field(
-        default_factory=lambda: ["get_time", "list_devices", "set_device_power"]
+        default_factory=lambda: ["get_time", "list_devices", "set_device_power", "end_call"]
     )
     smart_home_provider: str = "fake"
 
