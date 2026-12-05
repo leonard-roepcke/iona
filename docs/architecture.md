@@ -11,7 +11,7 @@ Iona consists of two parts:
 | --- | --- | --- |
 | Transport | Pipecat `SmallWebRTCTransport` | local |
 | Voice activity detection | `SileroVADAnalyzer` | local |
-| Speech-to-text | `WhisperSTTService` (faster-whisper, `small.en`) | local |
+| Speech-to-text | `WhisperSTTService` (faster-whisper, `base.en`, int8) | local |
 | Language model | `AnthropicLLMService`, `OLLamaLLMService` or `OpenAILLMService` | cloud or local |
 | Tools | `get_time`, `list_devices`, `set_device_power` | local |
 | Text-to-speech | `PiperTTSService` (`en_US-lessac-medium`) | local |

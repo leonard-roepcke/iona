@@ -20,11 +20,11 @@ web_dir = "web/dist"
 # Providers: whisper (local faster-whisper)
 provider = "whisper"
 # e.g. tiny.en, base.en, small.en, medium.en, large-v3
-model = "small.en"
+model = "base.en"
 # auto, cpu or cuda
 device = "auto"
 # default, int8, float16, ...
-compute_type = "default"
+compute_type = "int8"
 language = "en"
 
 [llm]

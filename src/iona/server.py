@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,6 +16,7 @@ from pipecat.transports.smallwebrtc.request_handler import (
 
 from iona import __version__
 from iona.config import Settings
+from iona.providers.whisper import preload_whisper
 
 BotRunner = Callable[[SmallWebRTCConnection, Settings], Awaitable[None]]
 
@@ -97,13 +99,18 @@ def add_web_ui_inplace(app: FastAPI, settings: Settings) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    if app.state.preload_models:
+        await asyncio.to_thread(preload_whisper, app.state.settings)
     yield
     await app.state.webrtc_handler.close()
 
 
-def create_app(settings: Settings, bot_runner: BotRunner | None = None) -> FastAPI:
+def create_app(
+    settings: Settings, bot_runner: BotRunner | None = None, preload_models: bool = False
+) -> FastAPI:
     app = FastAPI(title="Iona", version=__version__, lifespan=lifespan)
     app.state.settings = settings
+    app.state.preload_models = preload_models
     app.state.webrtc_handler = SmallWebRTCRequestHandler()
     add_middlewares_inplace(app, settings)
     add_api_routes_inplace(app, settings, bot_runner or default_bot_runner)

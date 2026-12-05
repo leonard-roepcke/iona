@@ -34,9 +34,9 @@ IONA_TOOLS__ENABLED='["get_time"]'
 | TOML key | Env var | Default | Description |
 | --- | --- | --- | --- |
 | `stt.provider` | `IONA_STT__PROVIDER` | `"whisper"` | STT provider name. |
-| `stt.model` | `IONA_STT__MODEL` | `"small.en"` | Whisper model, e.g. `tiny.en`, `base.en`, `small.en`, `medium.en`. |
+| `stt.model` | `IONA_STT__MODEL` | `"base.en"` | Whisper model, e.g. `tiny.en`, `base.en`, `small.en`, `medium.en`. |
 | `stt.device` | `IONA_STT__DEVICE` | `"auto"` | `auto`, `cpu` or `cuda`. |
-| `stt.compute_type` | `IONA_STT__COMPUTE_TYPE` | `"default"` | faster-whisper compute type, e.g. `int8`, `float16`. |
+| `stt.compute_type` | `IONA_STT__COMPUTE_TYPE` | `"int8"` | faster-whisper compute type. `int8` is fastest on CPU; use `float16` on a GPU. |
 | `stt.language` | `IONA_STT__LANGUAGE` | `"en"` | Spoken language. |
 
 ## Language model

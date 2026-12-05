@@ -31,7 +31,8 @@ def main(argv: list[str] | None = None) -> None:
 
     from iona.server import create_app
 
-    uvicorn.run(create_app(settings), host=settings.server.host, port=settings.server.port)
+    app = create_app(settings, preload_models=True)
+    uvicorn.run(app, host=settings.server.host, port=settings.server.port)
 
 
 if __name__ == "__main__":

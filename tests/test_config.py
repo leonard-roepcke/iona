@@ -31,7 +31,7 @@ def test_defaults():
     assert "http://localhost:7860" in settings.server.cors_origins
     assert settings.server.web_dir == "web/dist"
     assert settings.stt.provider == "whisper"
-    assert settings.stt.model == "small.en"
+    assert settings.stt.model == "base.en"
     assert settings.llm.provider == "anthropic"
     assert settings.llm.model == "claude-haiku-5-5"
     assert settings.llm.base_url is None

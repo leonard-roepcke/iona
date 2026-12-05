@@ -1,5 +1,18 @@
 export const DEFAULT_SERVER_URL = "http://localhost:7860";
 
+const HOSTED_UI_SUFFIX = ".github.io";
+
+export function defaultServerUrl(pageOrigin: string): string {
+  const parsed = parseUrl(pageOrigin);
+  if (parsed === null || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
+    return DEFAULT_SERVER_URL;
+  }
+  if (parsed.hostname.endsWith(HOSTED_UI_SUFFIX)) {
+    return DEFAULT_SERVER_URL;
+  }
+  return parsed.origin;
+}
+
 export type UrlResult = { ok: true; url: string } | { ok: false; reason: string };
 
 export function normalizeServerUrl(raw: string): UrlResult {

@@ -29,13 +29,16 @@ export function writeItem_inplace(store: KeyValueStore | null, key: string, valu
   }
 }
 
-export function readServerUrl(store: KeyValueStore | null): string {
+export function readServerUrl(
+  store: KeyValueStore | null,
+  fallback: string = DEFAULT_SERVER_URL,
+): string {
   const stored = readItem(store, SERVER_URL_KEY);
   if (stored === null) {
-    return DEFAULT_SERVER_URL;
+    return fallback;
   }
   const result = normalizeServerUrl(stored);
-  return result.ok ? result.url : DEFAULT_SERVER_URL;
+  return result.ok ? result.url : fallback;
 }
 
 export function saveServerUrl_inplace(store: KeyValueStore | null, url: string): void {

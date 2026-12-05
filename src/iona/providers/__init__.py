@@ -34,7 +34,10 @@ def create_whisper_stt(settings: Settings) -> Any:
     from pipecat.services.whisper.stt import WhisperSTTService
     from pipecat.transcriptions.language import Language
 
-    return WhisperSTTService(
+    from iona.providers.whisper import shared_whisper_class
+
+    service_class = shared_whisper_class(WhisperSTTService)
+    return service_class(
         device=settings.stt.device,
         compute_type=settings.stt.compute_type,
         settings=WhisperSTTService.Settings(

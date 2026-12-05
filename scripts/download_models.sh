@@ -2,7 +2,7 @@
 set -euo pipefail
 
 VOICE="${1:-en_US-lessac-medium}"
-WHISPER_MODEL="${WHISPER_MODEL:-small.en}"
+WHISPER_MODEL="${WHISPER_MODEL:-base.en}"
 SKIP_WHISPER="${SKIP_WHISPER:-0}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

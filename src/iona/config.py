@@ -31,9 +31,9 @@ class ServerSettings(BaseModel):
 
 class SttSettings(BaseModel):
     provider: str = "whisper"
-    model: str = "small.en"
+    model: str = "base.en"
     device: str = "auto"
-    compute_type: str = "default"
+    compute_type: str = "int8"
     language: str = "en"
 
 

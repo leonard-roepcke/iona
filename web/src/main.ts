@@ -18,7 +18,7 @@ import {
 } from "./storage";
 import { resolveTheme, type Theme, toggledTheme } from "./theme";
 import { EMPTY_TRANSCRIPT, reduceTranscript, type TranscriptEvent } from "./transcript";
-import { normalizeServerUrl } from "./url";
+import { defaultServerUrl, normalizeServerUrl } from "./url";
 import {
   findElements,
   renderConnect_inplace,
@@ -199,7 +199,7 @@ function followSystemTheme(): void {
 }
 
 function init(): void {
-  elements.urlInput.value = readServerUrl(store);
+  elements.urlInput.value = readServerUrl(store, defaultServerUrl(window.location.origin));
   applyTheme(resolveTheme(readThemePreference(store), darkQuery.matches));
   darkQuery.addEventListener("change", followSystemTheme);
   elements.form.addEventListener("submit", handleSubmit);

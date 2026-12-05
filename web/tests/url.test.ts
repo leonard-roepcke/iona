@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SERVER_URL, healthUrl, normalizeServerUrl, offerUrl } from "../src/url";
+import { DEFAULT_SERVER_URL, defaultServerUrl, healthUrl, normalizeServerUrl, offerUrl } from "../src/url";
+import { readServerUrl } from "../src/storage";
 
 describe("normalizeServerUrl", () => {
   it("accepts the default url unchanged", () => {
@@ -51,5 +52,26 @@ describe("endpoint helpers", () => {
 
   it("builds the offer url", () => {
     expect(offerUrl("http://localhost:7860")).toBe("http://localhost:7860/api/offer");
+  });
+});
+
+describe("defaultServerUrl", () => {
+  it("uses the page origin when Iona serves the UI", () => {
+    expect(defaultServerUrl("http://localhost:7861")).toBe("http://localhost:7861");
+  });
+
+  it("falls back to localhost on GitHub Pages", () => {
+    expect(defaultServerUrl("https://leonard-roepcke.github.io")).toBe(DEFAULT_SERVER_URL);
+  });
+
+  it("falls back to localhost for file or invalid origins", () => {
+    expect(defaultServerUrl("null")).toBe(DEFAULT_SERVER_URL);
+    expect(defaultServerUrl("file://")).toBe(DEFAULT_SERVER_URL);
+  });
+});
+
+describe("readServerUrl fallback", () => {
+  it("returns the given fallback when nothing is stored", () => {
+    expect(readServerUrl(null, "http://localhost:7861")).toBe("http://localhost:7861");
   });
 });
