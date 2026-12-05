@@ -1,5 +1,186 @@
 # Iona
 
-Open-source voice agent built with Pipecat. Work in progress.
+A personal, privacy-friendly English voice agent built on [Pipecat](https://github.com/pipecat-ai/pipecat).
 
-> AI disclaimer: this project is largely written by AI (Claude Code).
+> [!WARNING]
+> **AI disclaimer:** This project was largely designed and written by AI (Claude Code by Anthropic) under the direction of its owner, Leonard Roepcke. It may contain errors, security issues or inaccurate documentation. Review the code before relying on it and use it at your own risk.
+
+[![CI](https://github.com/leonard-roepcke/iona/actions/workflows/ci.yml/badge.svg)](https://github.com/leonard-roepcke/iona/actions/workflows/ci.yml)
+[![Pages](https://github.com/leonard-roepcke/iona/actions/workflows/pages.yml/badge.svg)](https://github.com/leonard-roepcke/iona/actions/workflows/pages.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+## What is Iona?
+
+Iona is a voice assistant you run on your own laptop. A small local server hosts a Pipecat pipeline (speech-to-text, language model, text-to-speech), and a browser UI talks to it over WebRTC. You can use the hosted UI on [GitHub Pages](https://leonard-roepcke.github.io/iona/) or the same UI served by the local server. Audio never leaves your machine except for the LLM call, and even that can be made local with Ollama.
+
+The long-term goal is a home assistant that can control smart home devices through tools.
+
+## Features
+
+- Real-time voice conversation with interruption support (barge-in)
+- Voice activity detection with Silero VAD
+- Local speech-to-text with Whisper (faster-whisper)
+- Pluggable LLMs: Claude (Anthropic, default), Ollama, or any OpenAI-compatible API
+- Local text-to-speech with Piper
+- Tool calling: current time, plus a smart home tool set backed by a fake in-memory provider (ready for real integrations)
+- Browser UI with live transcripts, usable from GitHub Pages or `http://localhost:7860`
+- Configuration via `config.toml`, `.env` and `IONA_` environment variables
+- Provider registry that makes adding new STT, LLM and TTS backends a few lines of code
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Browser UI<br/>(GitHub Pages or localhost)"] <-->|"SmallWebRTC<br/>audio + RTVI events"| Server["Local FastAPI server<br/>127.0.0.1:7860"]
+    Server --> Pipeline
+    subgraph Pipeline["Pipecat pipeline"]
+        direction LR
+        VAD["Silero VAD"] --> STT["STT: Whisper"]
+        STT --> LLM["LLM: Claude / Ollama /<br/>OpenAI-compatible"]
+        LLM --> TTS["TTS: Piper"]
+        LLM <--> Tools["Tools: get_time,<br/>smart home (stub)"]
+    end
+    TTS -->|audio| UI
+```
+
+See [docs/architecture.md](docs/architecture.md) for details.
+
+## Quickstart
+
+Prerequisites:
+
+- Python 3.11+
+- [uv](https://docs.astral.sh/uv/)
+- A microphone
+- An Anthropic API key (or [Ollama](#fully-local-mode-with-ollama) for a fully local setup)
+- Node.js 22+ only if you want the server to host the web UI itself
+
+```bash
+git clone https://github.com/leonard-roepcke/iona.git
+cd iona
+uv sync
+./scripts/download_models.sh
+cp .env.example .env
+```
+
+Edit `.env` and set `ANTHROPIC_API_KEY`, then start the server:
+
+```bash
+uv run iona
+```
+
+Open the UI:
+
+- **Hosted:** <https://leonard-roepcke.github.io/iona/> (connects to `http://localhost:7860` by default; the server URL is editable in the UI)
+- **Local:** <http://localhost:7860>. The local server only serves the UI after you build it once:
+
+  ```bash
+  cd web && npm ci && npm run build
+  ```
+
+Click connect, allow microphone access, and start talking.
+
+Command line options: `uv run iona --host 127.0.0.1 --port 7860 --config path/to/config.toml`.
+
+## Configuration
+
+Settings are read in this order (highest priority first):
+
+1. Command line flags
+2. Environment variables prefixed with `IONA_` (nested keys separated by `__`)
+3. `.env` file
+4. `config.toml` in the current directory (or the path in `IONA_CONFIG` / `--config`)
+5. Built-in defaults
+
+| Section | Default provider | Key settings |
+| --- | --- | --- |
+| `[stt]` | `whisper` | `model = "small.en"`, `device = "auto"`, `language = "en"` |
+| `[llm]` | `anthropic` | `model = "claude-haiku-5-5"`, `base_url`, `temperature = 0.7`, `max_tokens = 300` |
+| `[tts]` | `piper` | `voice = "en_US-lessac-medium"`, `models_dir = "models/piper"` |
+| `[agent]` | | `name = "Iona"`, `system_prompt`, `greet_on_connect = true` |
+| `[tools]` | | `enabled = ["get_time", "list_devices", "set_device_power"]`, `smart_home_provider = "fake"` |
+| `[server]` | | `host = "127.0.0.1"`, `port = 7860`, `cors_origins`, `web_dir = "web/dist"` |
+
+Examples using environment variables:
+
+```bash
+IONA_LLM__PROVIDER=ollama IONA_LLM__MODEL=llama3.2 uv run iona
+IONA_STT__MODEL=base.en IONA_TTS__VOICE=en_GB-alan-medium uv run iona
+```
+
+LLM providers:
+
+- `anthropic` (default): needs `ANTHROPIC_API_KEY`.
+- `ollama`: talks to `http://localhost:11434/v1` unless `llm.base_url` is set. If `llm.model` is still the Claude default, `llama3.2` is used.
+- `openai`: any OpenAI-compatible API. Set `llm.base_url` for non-OpenAI endpoints; uses `OPENAI_API_KEY` if set.
+
+All settings, their defaults and env var names are listed in [docs/configuration.md](docs/configuration.md).
+
+## Fully local mode with Ollama
+
+Run everything on your machine, no API key needed:
+
+```bash
+ollama pull llama3.2
+IONA_LLM__PROVIDER=ollama IONA_LLM__MODEL=llama3.2 uv run iona
+```
+
+Or persist it in `config.toml`:
+
+```toml
+[llm]
+provider = "ollama"
+model = "llama3.2"
+```
+
+Pick a model that supports tool calling if you want the tools to work.
+
+## Extending Iona
+
+- **New STT/LLM/TTS provider:** write a factory `Callable[[Settings], Service]` and register it with `@LLM_REGISTRY.register("name")` (or `STT_REGISTRY` / `TTS_REGISTRY`), then select it with `IONA_LLM__PROVIDER=name`.
+- **New tool:** create a `Tool` (name, description, JSON-schema properties, required args, async handler) and add it to `build_tools`.
+- **Smart home:** implement `SmartHomeProvider` (`list_devices`, `set_power`) and register it in `SMART_HOME_PROVIDERS`.
+
+Full guide with examples: [docs/extending.md](docs/extending.md).
+
+## Development
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+Web UI:
+
+```bash
+cd web
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for coding style and workflow.
+
+## Browser notes
+
+- **Microphone and secure contexts:** browsers only grant microphone access on secure origins. Chrome and Firefox treat `http://localhost` as secure, so the locally served UI works without HTTPS.
+- **Local network access:** when the GitHub Pages UI (an https page) connects to your local server, Chrome may ask for permission to access devices on your local network. Allow it; the server answers the required Private Network Access preflight.
+- **Other origins:** the server only accepts requests from the origins in `server.cors_origins`. Add your own if you host the UI elsewhere.
+
+## Roadmap
+
+- Fully local LLM as the default setup
+- Smart home integration, starting with a Home Assistant provider
+- Wake word detection
+- More voices and languages
+
+## Security
+
+The server has no authentication and binds to `127.0.0.1` by default. Do not expose it to the internet. See [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Leonard Roepcke
