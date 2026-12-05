@@ -37,7 +37,7 @@ def test_defaults():
     assert settings.llm.base_url is None
     assert settings.llm.max_tokens == 300
     assert settings.tts.provider == "piper"
-    assert settings.tts.voice == "en_GB-alan-medium"
+    assert settings.tts.voice == "en_GB-southern_english_female-low"
     assert settings.tts.speaker is None
     assert settings.tts.speed == 1.0
     assert settings.tts.use_cuda is False

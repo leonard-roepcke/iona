@@ -1,9 +1,9 @@
-from pipecat.frames.frames import LLMRunFrame
+from pipecat.frames.frames import TTSSpeakFrame
 from pipecat.processors.aggregators.llm_context import LLMContext
 
 from iona.bot import register_event_handlers_inplace
 from iona.config import load_settings
-from iona.prompts import build_greeting_instruction
+from iona.prompts import build_greeting
 
 
 class FakeTransport:
@@ -46,9 +46,9 @@ def wire(settings):
 async def test_greets_on_connect():
     transport, worker, _, context = wire(load_settings())
     await transport.handlers["on_client_connected"](transport, object())
-    contents = [message.get("content") for message in context.get_messages()]
-    assert build_greeting_instruction(load_settings()) in contents
-    assert any(isinstance(frame, LLMRunFrame) for frame in worker.queued)
+    spoken = [frame.text for frame in worker.queued if isinstance(frame, TTSSpeakFrame)]
+    assert spoken == [build_greeting(load_settings())]
+    assert context.get_messages() == []
 
 
 async def test_no_greeting_when_disabled():

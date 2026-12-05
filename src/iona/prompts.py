@@ -33,11 +33,6 @@ or "that's it for now", call the end_call tool with a very short farewell such a
 - Do not end the call while a request is still open, after a plain "thanks" that is \
 followed by more, or just because there is a pause. When unsure, stay on the call."""
 
-GREETING_INSTRUCTION = (
-    "Leonard just connected. Greet him in at most three words, for example "
-    "'Yes, Leonard?' or '{name} online.'"
-)
-
 
 def build_system_prompt(settings: Settings) -> str:
     if settings.agent.system_prompt:
@@ -45,5 +40,5 @@ def build_system_prompt(settings: Settings) -> str:
     return DEFAULT_SYSTEM_PROMPT.format(name=settings.agent.name)
 
 
-def build_greeting_instruction(settings: Settings) -> str:
-    return GREETING_INSTRUCTION.format(name=settings.agent.name)
+def build_greeting(settings: Settings) -> str:
+    return settings.agent.greeting.format(name=settings.agent.name)

@@ -1,7 +1,7 @@
 from iona.config import load_settings
 from iona.prompts import (
     DEFAULT_SYSTEM_PROMPT,
-    build_greeting_instruction,
+    build_greeting,
     build_system_prompt,
 )
 
@@ -42,6 +42,6 @@ def test_system_prompt_override():
 
 
 def test_greeting_is_short_and_named():
-    instruction = build_greeting_instruction(load_settings(agent={"name": "Nova"}))
-    assert "three words" in instruction
-    assert "Nova online." in instruction
+    assert build_greeting(load_settings(agent={"name": "Nova"})) == "Nova online."
+    custom = load_settings(agent={"greeting": "Yes, Leonard?"})
+    assert build_greeting(custom) == "Yes, Leonard?"

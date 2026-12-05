@@ -42,7 +42,7 @@ max_tokens = 300
 # Providers: piper (local, fast on CPU), kokoro (local, more natural, needs a fast CPU or GPU)
 provider = "piper"
 # Piper voice name, or a Kokoro voice ID such as bm_george, bm_lewis or bm_fable.
-voice = "en_GB-alan-medium"
+voice = "en_GB-southern_english_female-low"
 # Piper multi-speaker voices only: speaker name or index, e.g. "obadiah" for en_GB-semaine-medium.
 # speaker = "obadiah"
 # Speaking rate; above 1 is faster.
@@ -59,6 +59,8 @@ name = "Iona"
 # Leave unset to use the built-in spoken-friendly prompt.
 # system_prompt = "You are Iona, ..."
 greet_on_connect = true
+# Spoken as-is when you connect; {name} is replaced by the agent name.
+greeting = "{name} online."
 
 [tools]
 enabled = ["get_time", "list_devices", "set_device_power", "end_call"]

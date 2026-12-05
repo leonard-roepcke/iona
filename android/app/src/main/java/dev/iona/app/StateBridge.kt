@@ -9,7 +9,7 @@ const val STATE_BRIDGE_NAME = "ionaAndroid"
 const val INDICATOR_WATCH_SCRIPT = """
 (function () {
   if (window.__ionaIndicatorWatch || !window.ionaAndroid) return;
-  var indicator = document.getElementById("indicator");
+  var indicator = document.getElementById("visual");
   if (!indicator) return;
   window.__ionaIndicatorWatch = true;
   var send = function () { window.ionaAndroid.postMessage(indicator.dataset.state || ""); };

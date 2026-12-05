@@ -47,7 +47,7 @@ class LlmSettings(BaseModel):
 
 class TtsSettings(BaseModel):
     provider: str = "piper"
-    voice: str = "en_GB-alan-medium"
+    voice: str = "en_GB-southern_english_female-low"
     speaker: int | str | None = None
     speed: float = Field(default=1.0, gt=0)
     models_dir: str = "models/piper"
@@ -60,6 +60,7 @@ class AgentSettings(BaseModel):
     name: str = "Iona"
     system_prompt: str | None = None
     greet_on_connect: bool = True
+    greeting: str = "{name} online."
 
 
 class ToolSettings(BaseModel):

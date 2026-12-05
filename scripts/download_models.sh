@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VOICE="${1:-en_GB-alan-medium}"
+VOICE="${1:-en_GB-southern_english_female-low}"
 WHISPER_MODEL="${WHISPER_MODEL:-base.en}"
 SKIP_WHISPER="${SKIP_WHISPER:-0}"
 WITH_KOKORO="${WITH_KOKORO:-0}"

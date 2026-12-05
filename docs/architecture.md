@@ -14,7 +14,7 @@ Iona consists of two parts:
 | Speech-to-text | `WhisperSTTService` (faster-whisper, `base.en`, int8) | local |
 | Language model | `AnthropicLLMService`, `OLLamaLLMService` or `OpenAILLMService` | cloud or local |
 | Tools | `get_time`, `list_devices`, `set_device_power`, `end_call` | local |
-| Text-to-speech | `PiperTTSService` (`en_GB-alan-medium`), optionally `KokoroTTSService` | local |
+| Text-to-speech | `PiperTTSService` (`en_GB-southern_english_female-low`), optionally `KokoroTTSService` | local |
 | Orchestration | `PipelineWorker` + `WorkerRunner` | local |
 
 ## Frame flow
@@ -42,7 +42,7 @@ flowchart LR
 
 `PipelineWorker` enables RTVI automatically, so the browser receives user and bot transcripts as RTVI events over the WebRTC data channel.
 
-On connect, if `agent.greet_on_connect` is true, the bot adds a short greeting instruction (`build_greeting_instruction`, at most three words such as "Yes, Leonard?") to the context and queues an `LLMRunFrame`, so Iona speaks first. On a client disconnect, the worker is cancelled.
+On connect, if `agent.greet_on_connect` is true, the bot queues a `TTSSpeakFrame` with the fixed `agent.greeting` (`build_greeting`, default "Iona online."), so Iona speaks first instantly without an LLM call. If you talk over it, the greeting is simply dropped. On a client disconnect, the worker is cancelled.
 
 ## Ending the call from the server
 
@@ -71,7 +71,7 @@ src/iona/
 ├── __main__.py          main(argv): CLI (--host, --port, --config), runs uvicorn
 ├── config.py            Settings, nested settings models, load_settings()
 ├── prompts.py           DEFAULT_SYSTEM_PROMPT, build_system_prompt(settings),
-│                        build_greeting_instruction(settings)
+│                        build_greeting(settings)
 ├── server.py            create_app(settings, bot_runner): FastAPI app, CORS, PNA, routes
 ├── bot.py               run_bot(connection, settings): builds and runs one session
 ├── pipeline.py          build_processors(), build_context(), build_worker()

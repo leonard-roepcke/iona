@@ -1,7 +1,7 @@
 from typing import Any
 
 from loguru import logger
-from pipecat.frames.frames import LLMRunFrame
+from pipecat.frames.frames import TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -12,7 +12,7 @@ from pipecat.workers.runner import WorkerRunner
 
 from iona.config import Settings
 from iona.pipeline import build_context, build_processors, build_worker
-from iona.prompts import build_greeting_instruction
+from iona.prompts import build_greeting
 from iona.providers import create_llm, create_stt, create_tts
 from iona.tools import build_tools, register_tools_inplace
 
@@ -36,8 +36,7 @@ def register_event_handlers_inplace(
         logger.info("Client connected")
         if not settings.agent.greet_on_connect:
             return
-        context.add_message({"role": "user", "content": build_greeting_instruction(settings)})
-        await worker.queue_frames([LLMRunFrame()])
+        await worker.queue_frames([TTSSpeakFrame(build_greeting(settings))])
 
     @transport.event_handler("on_client_disconnected")
     async def on_client_disconnected(transport: Any, client: Any) -> None:

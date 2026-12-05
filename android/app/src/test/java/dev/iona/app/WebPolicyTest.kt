@@ -44,6 +44,8 @@ class WebPolicyTest {
     fun keepsScreenOnOnlyWhileConversationIsActive() {
         assertFalse(shouldKeepScreenOn(""))
         assertFalse(shouldKeepScreenOn("idle"))
+        assertFalse(shouldKeepScreenOn("ended"))
+        assertFalse(shouldKeepScreenOn("error"))
         assertTrue(shouldKeepScreenOn("connecting"))
         assertTrue(shouldKeepScreenOn("listening"))
         assertTrue(shouldKeepScreenOn("bot-speaking"))

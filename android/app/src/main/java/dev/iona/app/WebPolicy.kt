@@ -15,6 +15,6 @@ fun classifyNavigation(target: String, serverUrl: String): NavigationTarget {
     return NavigationTarget.BLOCKED
 }
 
-private val IDLE_STATES = setOf("", "idle")
+private val IDLE_STATES = setOf("", "idle", "ended", "error")
 
 fun shouldKeepScreenOn(indicatorState: String): Boolean = indicatorState.trim() !in IDLE_STATES

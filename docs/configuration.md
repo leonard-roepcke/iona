@@ -60,7 +60,7 @@ Providers:
 | TOML key | Env var | Default | Description |
 | --- | --- | --- | --- |
 | `tts.provider` | `IONA_TTS__PROVIDER` | `"piper"` | TTS provider name: `piper` or `kokoro`. |
-| `tts.voice` | `IONA_TTS__VOICE` | `"en_GB-alan-medium"` | Voice of the chosen provider. Piper: a [Piper voice](https://huggingface.co/rhasspy/piper-voices) name. Kokoro: a voice ID such as `bm_george`, `bm_lewis` or `bm_fable` (the first letter picks the language, `b` is British English). |
+| `tts.voice` | `IONA_TTS__VOICE` | `"en_GB-southern_english_female-low"` | Voice of the chosen provider. Piper: a [Piper voice](https://huggingface.co/rhasspy/piper-voices) name. Kokoro: a voice ID such as `bm_george`, `bm_lewis` or `bm_fable` (the first letter picks the language, `b` is British English). |
 | `tts.speaker` | `IONA_TTS__SPEAKER` | none | Piper only: speaker of a multi-speaker voice, by name or index from the voice's `.onnx.json` (e.g. `obadiah` for `en_GB-semaine-medium`). |
 | `tts.speed` | `IONA_TTS__SPEED` | `1.0` | Speaking rate; above 1 is faster. |
 | `tts.models_dir` | `IONA_TTS__MODELS_DIR` | `"models/piper"` | Directory for Piper voice files. Missing voices are downloaded on first use. |
@@ -81,6 +81,7 @@ Piper is the default because it is fast on a laptop CPU: on an 8-core laptop und
 | `agent.name` | `IONA_AGENT__NAME` | `"Iona"` | Name the assistant uses for itself. |
 | `agent.system_prompt` | `IONA_AGENT__SYSTEM_PROMPT` | none | Custom system prompt. If unset, the built-in `DEFAULT_SYSTEM_PROMPT` (direct, concise assistant for Leonard, spoken-friendly, knows when to use `end_call`) is used with `agent.name` filled in. A custom prompt should tell the model when to call `end_call` if that tool is enabled. |
 | `agent.greet_on_connect` | `IONA_AGENT__GREET_ON_CONNECT` | `true` | Iona greets you when you connect. |
+| `agent.greeting` | `IONA_AGENT__GREETING` | `"{name} online."` | Fixed greeting spoken on connect, without an LLM call. `{name}` is replaced by `agent.name`. |
 
 ## Tools
 
@@ -114,12 +115,13 @@ model = "llama3.2"
 temperature = 0.6
 
 [tts]
-voice = "en_GB-alan-medium"
+voice = "en_GB-southern_english_female-low"
 speed = 1.0
 
 [agent]
 name = "Iona"
 greet_on_connect = true
+greeting = "{name} online."
 
 [tools]
 enabled = ["get_time", "list_devices", "set_device_power", "end_call"]

@@ -115,8 +115,8 @@ Settings are read in this order (highest priority first):
 | --- | --- | --- |
 | `[stt]` | `whisper` | `model = "base.en"`, `device = "auto"`, `language = "en"` |
 | `[llm]` | `anthropic` | `model = "claude-haiku-5-5"`, `base_url`, `temperature` (unset), `max_tokens = 300` |
-| `[tts]` | `piper` (or `kokoro`) | `voice = "en_GB-alan-medium"`, `speaker`, `speed = 1.0`, `models_dir = "models/piper"`, `kokoro_model`, `kokoro_voices` |
-| `[agent]` | | `name = "Iona"`, `system_prompt`, `greet_on_connect = true` |
+| `[tts]` | `piper` (or `kokoro`) | `voice = "en_GB-southern_english_female-low"`, `speaker`, `speed = 1.0`, `models_dir = "models/piper"`, `kokoro_model`, `kokoro_voices` |
+| `[agent]` | | `name = "Iona"`, `system_prompt`, `greet_on_connect = true`, `greeting = "{name} online."` |
 | `[tools]` | | `enabled = ["get_time", "list_devices", "set_device_power", "end_call"]`, `smart_home_provider = "fake"` |
 | `[server]` | | `host = "127.0.0.1"`, `port = 7860`, `cors_origins`, `web_dir = "web/dist"` |
 
