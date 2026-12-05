@@ -4,6 +4,7 @@ import {
   type IndicatorState,
   indicatorLabel,
   isConversationActive,
+  isResting,
   reduceIndicator,
 } from "../src/indicator";
 
@@ -52,8 +53,39 @@ describe("reduceIndicator", () => {
   });
 });
 
+describe("ended and error states", () => {
+  it("ends an active call gracefully", () => {
+    expect(run(["call-ended"], "bot-speaking")).toBe("ended");
+    expect(run(["call-ended"], "listening")).toBe("ended");
+    expect(run(["call-ended"], "connecting")).toBe("ended");
+  });
+
+  it("does not end a call that never started", () => {
+    expect(run(["call-ended"])).toBe("idle");
+    expect(run(["call-ended"], "error")).toBe("error");
+  });
+
+  it("fails from any state", () => {
+    expect(run(["failed"], "connecting")).toBe("error");
+    expect(run(["failed"], "thinking")).toBe("error");
+  });
+
+  it("can call again after ending or failing", () => {
+    expect(run(["connect-requested", "ready"], "ended")).toBe("listening");
+    expect(run(["connect-requested"], "error")).toBe("connecting");
+  });
+
+  it("ignores late conversation events after the call", () => {
+    expect(run(["bot-started-speaking", "ready"], "ended")).toBe("ended");
+    expect(run(["user-started-speaking"], "error")).toBe("error");
+  });
+});
+
 describe("indicator helpers", () => {
   it("labels every state", () => {
+    expect(indicatorLabel("ended")).toBe("Call ended");
+    expect(indicatorLabel("ended", "agent")).toBe("Iona ended the call");
+    expect(indicatorLabel("ended", "user")).toBe("Call ended");
     expect(indicatorLabel("bot-speaking")).toBe("Iona is speaking");
     expect(indicatorLabel("user-speaking")).toBe("You are speaking");
     expect(indicatorLabel("thinking")).toBe("Thinking…");
@@ -63,5 +95,14 @@ describe("indicator helpers", () => {
     expect(isConversationActive("idle")).toBe(false);
     expect(isConversationActive("connecting")).toBe(false);
     expect(isConversationActive("listening")).toBe(true);
+    expect(isConversationActive("ended")).toBe(false);
+    expect(isConversationActive("error")).toBe(false);
+  });
+
+  it("knows resting states", () => {
+    expect(isResting("idle")).toBe(true);
+    expect(isResting("ended")).toBe(true);
+    expect(isResting("error")).toBe(true);
+    expect(isResting("thinking")).toBe(false);
   });
 });

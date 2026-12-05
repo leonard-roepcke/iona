@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { connectView, micView } from "../src/controls";
+import { callView, micView, serverLabel, statusDetail } from "../src/controls";
 import { isBotAudioTrack, shouldShowBotOutput, shouldShowUserInput } from "../src/events";
-import { resolveTheme, themeToggleLabel, toggledTheme } from "../src/theme";
+import { parseThemePreference, resolveTheme } from "../src/theme";
 
 describe("shouldShowBotOutput", () => {
   it("shows new sentence segments", () => {
@@ -55,24 +55,57 @@ describe("micView", () => {
   });
 
   it("shows live and muted states", () => {
-    expect(micView(true, true)).toMatchObject({ status: "live", buttonLabel: "Mute" });
+    expect(micView(true, true)).toMatchObject({ status: "live", label: "Mute microphone" });
     expect(micView(true, false)).toMatchObject({
       status: "muted",
-      buttonLabel: "Unmute",
+      label: "Unmute microphone",
       pressed: true,
     });
   });
 });
 
-describe("connectView", () => {
-  it("labels the button by state", () => {
-    expect(connectView("idle").label).toBe("Connect");
-    expect(connectView("connecting").label).toBe("Cancel");
-    expect(connectView("listening")).toEqual({
-      label: "Disconnect",
-      disabled: false,
-      inputDisabled: true,
-    });
+describe("callView", () => {
+  it("offers one primary action per state", () => {
+    expect(callView("idle")).toEqual({ label: "Start call", action: "start" });
+    expect(callView("connecting")).toEqual({ label: "Cancel", action: "cancel" });
+    expect(callView("listening")).toEqual({ label: "End call", action: "end" });
+    expect(callView("bot-speaking").action).toBe("end");
+    expect(callView("ended")).toEqual({ label: "Call again", action: "start" });
+    expect(callView("error")).toEqual({ label: "Try again", action: "start" });
+  });
+});
+
+describe("statusDetail", () => {
+  const facts = {
+    providers: "whisper · claude · piper",
+    elapsedMs: 83_000,
+    endedBy: null,
+    serverLabel: "localhost:7860",
+  };
+
+  it("shows the call clock and providers during a call", () => {
+    expect(statusDetail("listening", facts)).toBe("1:23  ·  whisper · claude · piper");
+    expect(statusDetail("thinking", { ...facts, providers: null })).toBe("1:23");
+  });
+
+  it("describes connecting and resting states", () => {
+    expect(statusDetail("connecting", facts)).toBe("Reaching localhost:7860");
+    expect(statusDetail("idle", facts)).toBe("whisper · claude · piper");
+    expect(statusDetail("idle", { ...facts, providers: null })).toBe("Start a call and just talk");
+    expect(statusDetail("error", facts)).toBe("");
+  });
+
+  it("says who ended the call", () => {
+    expect(statusDetail("ended", { ...facts, endedBy: "agent" })).toBe("Iona wrapped up after 1:23");
+    expect(statusDetail("ended", { ...facts, endedBy: "user" })).toBe("You hung up after 1:23");
+  });
+});
+
+describe("serverLabel", () => {
+  it("shows host and path without the scheme", () => {
+    expect(serverLabel("http://localhost:7860")).toBe("localhost:7860");
+    expect(serverLabel("https://box.tail.ts.net/iona")).toBe("box.tail.ts.net/iona");
+    expect(serverLabel("not a url")).toBe("not a url");
   });
 });
 
@@ -83,8 +116,9 @@ describe("theme", () => {
     expect(resolveTheme("light", true)).toBe("light");
   });
 
-  it("toggles and labels", () => {
-    expect(toggledTheme("dark")).toBe("light");
-    expect(themeToggleLabel("light")).toBe("Switch to dark mode");
+  it("parses stored choices", () => {
+    expect(parseThemePreference("dark")).toBe("dark");
+    expect(parseThemePreference("light")).toBe("light");
+    expect(parseThemePreference("sepia")).toBe("system");
   });
 });

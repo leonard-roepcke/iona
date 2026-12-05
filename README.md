@@ -27,6 +27,20 @@ The long-term goal is a home assistant that can control smart home devices throu
 - Configuration via `config.toml`, `.env` and `IONA_` environment variables
 - Provider registry that makes adding new STT, LLM and TTS backends a few lines of code
 
+## Screenshots
+
+The web UI is a calm voice console: a WebGL orb that reacts to your microphone and to Iona's voice, one call button, a collapsible transcript and a settings sheet. It works in dark and light themes and can be installed to a phone's home screen.
+
+<p>
+  <img src="docs/screenshots/desktop-dark-speaking.webp" alt="Desktop, dark theme: Iona speaking, with the live transcript beside the orb" width="720" />
+</p>
+<p>
+  <img src="docs/screenshots/phone-light-listening.webp" alt="Phone, light theme: the user is speaking" width="240" />
+  <img src="docs/screenshots/phone-dark-ended.webp" alt="Phone, dark theme: Iona ended the call, with a Call again button" width="240" />
+</p>
+
+Add `?demo=bot-speaking` (or `idle`, `connecting`, `listening`, `user-speaking`, `thinking`, `ended`, `error`) to the UI's URL to preview a state without a server.
+
 ## Architecture
 
 ```mermaid
