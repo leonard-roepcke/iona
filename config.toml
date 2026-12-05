@@ -1,0 +1,57 @@
+# Iona configuration. All values below are the built-in defaults.
+# Precedence: CLI flags > environment variables (IONA_*, nested with __, e.g. IONA_LLM__MODEL)
+# > .env file > this file > defaults. Point IONA_CONFIG at another file to use it instead.
+# Secrets (API keys) never belong here; put them in .env (see .env.example).
+
+[server]
+host = "127.0.0.1"
+port = 7860
+cors_origins = [
+    "https://leonard-roepcke.github.io",
+    "http://localhost:7860",
+    "http://127.0.0.1:7860",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+# Built web UI served at / when it exists (cd web && npm ci && npm run build).
+web_dir = "web/dist"
+
+[stt]
+# Providers: whisper (local faster-whisper)
+provider = "whisper"
+# e.g. tiny.en, base.en, small.en, medium.en, large-v3
+model = "small.en"
+# auto, cpu or cuda
+device = "auto"
+# default, int8, float16, ...
+compute_type = "default"
+language = "en"
+
+[llm]
+# Providers: anthropic (needs ANTHROPIC_API_KEY), ollama (local), openai (any OpenAI-compatible API)
+provider = "anthropic"
+# With provider = "ollama" and this default model, llama3.2 is used instead.
+model = "claude-haiku-5-5"
+# Optional endpoint for ollama/openai, e.g. "http://localhost:11434/v1"
+# base_url = "http://localhost:11434/v1"
+temperature = 0.7
+max_tokens = 300
+
+[tts]
+# Providers: piper (local)
+provider = "piper"
+voice = "en_US-lessac-medium"
+# Voice models are stored here (scripts/download_models.sh, or downloaded on first use).
+models_dir = "models/piper"
+use_cuda = false
+
+[agent]
+name = "Iona"
+# Leave unset to use the built-in spoken-friendly prompt.
+# system_prompt = "You are Iona, ..."
+greet_on_connect = true
+
+[tools]
+enabled = ["get_time", "list_devices", "set_device_power"]
+# fake (in-memory demo devices) or none
+smart_home_provider = "fake"

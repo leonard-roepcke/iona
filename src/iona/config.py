@@ -1,0 +1,120 @@
+import os
+from pathlib import Path
+from typing import Any
+
+from pydantic import AliasChoices, BaseModel, Field, SecretStr
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+    TomlConfigSettingsSource,
+)
+
+CONFIG_ENV_VAR = "IONA_CONFIG"
+DEFAULT_CONFIG_FILE = "config.toml"
+
+DEFAULT_CORS_ORIGINS = [
+    "https://leonard-roepcke.github.io",
+    "http://localhost:7860",
+    "http://127.0.0.1:7860",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+
+class ServerSettings(BaseModel):
+    host: str = "127.0.0.1"
+    port: int = 7860
+    cors_origins: list[str] = Field(default_factory=lambda: list(DEFAULT_CORS_ORIGINS))
+    web_dir: str = "web/dist"
+
+
+class SttSettings(BaseModel):
+    provider: str = "whisper"
+    model: str = "small.en"
+    device: str = "auto"
+    compute_type: str = "default"
+    language: str = "en"
+
+
+class LlmSettings(BaseModel):
+    provider: str = "anthropic"
+    model: str = "claude-haiku-5-5"
+    base_url: str | None = None
+    temperature: float = 0.7
+    max_tokens: int = 300
+
+
+class TtsSettings(BaseModel):
+    provider: str = "piper"
+    voice: str = "en_US-lessac-medium"
+    models_dir: str = "models/piper"
+    use_cuda: bool = False
+
+
+class AgentSettings(BaseModel):
+    name: str = "Iona"
+    system_prompt: str | None = None
+    greet_on_connect: bool = True
+
+
+class ToolSettings(BaseModel):
+    enabled: list[str] = Field(
+        default_factory=lambda: ["get_time", "list_devices", "set_device_power"]
+    )
+    smart_home_provider: str = "fake"
+
+
+def default_config_path() -> Path:
+    return Path(os.environ.get(CONFIG_ENV_VAR) or DEFAULT_CONFIG_FILE)
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="IONA_",
+        env_nested_delimiter="__",
+        env_file=".env",
+        extra="ignore",
+        populate_by_name=True,
+    )
+
+    server: ServerSettings = Field(default_factory=ServerSettings)
+    stt: SttSettings = Field(default_factory=SttSettings)
+    llm: LlmSettings = Field(default_factory=LlmSettings)
+    tts: TtsSettings = Field(default_factory=TtsSettings)
+    agent: AgentSettings = Field(default_factory=AgentSettings)
+    tools: ToolSettings = Field(default_factory=ToolSettings)
+    anthropic_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "anthropic_api_key", "ANTHROPIC_API_KEY", "IONA_ANTHROPIC_API_KEY"
+        ),
+    )
+    openai_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("openai_api_key", "OPENAI_API_KEY", "IONA_OPENAI_API_KEY"),
+    )
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        toml_path = settings_cls.model_config.get("toml_file") or default_config_path()
+        toml_settings = TomlConfigSettingsSource(settings_cls, toml_file=toml_path)
+        return init_settings, env_settings, dotenv_settings, toml_settings
+
+
+def settings_class_for(config_path: Path | str | None) -> type[Settings]:
+    if config_path is None:
+        return Settings
+    config = SettingsConfigDict(**{**Settings.model_config, "toml_file": Path(config_path)})
+    return type("Settings", (Settings,), {"model_config": config})
+
+
+def load_settings(config_path: Path | str | None = None, **overrides: Any) -> Settings:
+    return settings_class_for(config_path)(**overrides)
