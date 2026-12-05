@@ -3,6 +3,7 @@ import type { IndicatorState } from "./indicator";
 import type { ThemePreference } from "./storage";
 import { THEME_COLORS, type Theme } from "./theme";
 import type { Transcript, TranscriptEntry } from "./transcript";
+import type { VoiceCatalog } from "./voices";
 
 export type Health = "unknown" | "ok" | "down";
 
@@ -35,6 +36,9 @@ export type Elements = {
   serverTest: HTMLButtonElement;
   serverTestResult: HTMLElement;
   settingsError: HTMLElement;
+  voiceField: HTMLElement;
+  voiceSelect: HTMLSelectElement;
+  voiceHint: HTMLElement;
   botAudio: HTMLAudioElement;
 };
 
@@ -70,6 +74,9 @@ export function findElements(root: Document): Elements {
     serverTest: find("server-test", HTMLButtonElement),
     serverTestResult: find("server-test-result", HTMLElement),
     settingsError: find("settings-error", HTMLElement),
+    voiceField: find("voice-field", HTMLElement),
+    voiceSelect: find("voice-select", HTMLSelectElement),
+    voiceHint: find("voice-hint", HTMLElement),
     botAudio: find("bot-audio", HTMLAudioElement),
   };
 }
@@ -135,6 +142,30 @@ export function renderSettingsMessage_inplace(
   target.hidden = message === null;
   target.dataset.tone = tone;
   setText_inplace(target, message ?? "");
+}
+
+export function renderVoices_inplace(
+  elements: Elements,
+  catalog: VoiceCatalog | null,
+  selectedId: string | null,
+): void {
+  elements.voiceField.hidden = catalog === null;
+  if (catalog === null) {
+    elements.voiceSelect.replaceChildren();
+    return;
+  }
+  const options = catalog.voices.map((voice) => {
+    const option = elements.voiceSelect.ownerDocument.createElement("option");
+    option.value = voice.id;
+    option.textContent = voice.label;
+    return option;
+  });
+  elements.voiceSelect.replaceChildren(...options);
+  elements.voiceSelect.value = selectedId ?? catalog.defaultId;
+}
+
+export function renderVoiceHint_inplace(elements: Elements, visible: boolean): void {
+  elements.voiceHint.hidden = !visible;
 }
 
 export function renderTranscript_inplace(elements: Elements, transcript: Transcript): void {

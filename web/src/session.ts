@@ -12,6 +12,7 @@ import { type AppError, classifyConnectError, describeUnknown } from "./errors";
 import { isBotAudioTrack, shouldShowBotOutput, shouldShowUserInput } from "./events";
 import type { IndicatorEvent } from "./indicator";
 import { offerUrl } from "./url";
+import { offerRequestData } from "./voices";
 
 export type SessionHandlers = {
   onIndicator: (event: IndicatorEvent) => void;
@@ -33,7 +34,11 @@ export type Session = {
   isMicEnabled: () => boolean;
 };
 
-export function createSession(serverUrl: string, handlers: SessionHandlers): Session {
+export function createSession(
+  serverUrl: string,
+  voiceId: string | null,
+  handlers: SessionHandlers,
+): Session {
   const client = new PipecatClient({
     transport: new SmallWebRTCTransport(),
     enableMic: true,
@@ -42,7 +47,9 @@ export function createSession(serverUrl: string, handlers: SessionHandlers): Ses
   });
   return {
     connect: async () => {
-      await client.connect({ webrtcRequestParams: { endpoint: offerUrl(serverUrl) } });
+      const requestData = offerRequestData(voiceId);
+      const endpoint = offerUrl(serverUrl);
+      await client.connect({ webrtcRequestParams: requestData ? { endpoint, requestData } : { endpoint } });
     },
     disconnect: () => client.disconnect(),
     setMicEnabled: (enabled) => client.enableMic(enabled),

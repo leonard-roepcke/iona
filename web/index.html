@@ -151,6 +151,17 @@
           <p id="server-test-result" class="test-result" role="status" aria-live="polite"></p>
         </div>
 
+        <div id="voice-field" class="field voice-field" hidden>
+          <label for="voice-select" class="field-label">Voice</label>
+          <div class="select-wrap">
+            <select id="voice-select" name="voice" aria-describedby="voice-hint"></select>
+            <svg class="icon select-chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m7 10 5 5 5-5" />
+            </svg>
+          </div>
+          <p id="voice-hint" class="hint voice-hint" hidden>Applies to the next call.</p>
+        </div>
+
         <fieldset class="field segmented-field">
           <legend class="field-label">Appearance</legend>
           <div class="segmented">

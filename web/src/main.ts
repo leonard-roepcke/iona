@@ -46,6 +46,14 @@ import {
   renderTranscript_inplace,
   renderTranscriptOpen_inplace,
 } from "./view";
+import {
+  effectiveVoiceId,
+  fetchVoices,
+  readVoiceChoice,
+  saveVoiceChoice_inplace,
+  type VoiceCatalog,
+  voiceLabel,
+} from "./voices";
 import { acquireWakeLock, vibrate } from "./wake";
 
 const elements = findElements(document);
@@ -70,6 +78,7 @@ const app = {
   serverUrl: "",
   health: "unknown" as Health,
   providers: null as string | null,
+  voices: null as VoiceCatalog | null,
   levels: SILENT_LEVELS as Levels,
   callStartedAt: null as number | null,
   callEndedAt: null as number | null,
@@ -118,11 +127,37 @@ function renderDetail(): void {
   const started = app.callStartedAt ?? Date.now();
   const detail = statusDetail(app.indicator, {
     providers: app.providers,
+    voice: voiceLabel(app.voices, currentVoiceId()),
     elapsedMs: (app.callEndedAt ?? Date.now()) - started,
     endedBy: app.endedBy,
     serverLabel: serverLabel(app.serverUrl),
   });
   renderDetail_inplace(elements, detail);
+}
+
+function currentVoiceId(): string | null {
+  return effectiveVoiceId(app.voices, readVoiceChoice(store, app.serverUrl));
+}
+
+function loadVoices(url: string): Promise<VoiceCatalog | null> {
+  return fetchVoices(url, (target, init) => fetch(target, init));
+}
+
+async function refreshVoices(): Promise<void> {
+  const url = app.serverUrl;
+  const catalog = await loadVoices(url);
+  if (url !== app.serverUrl) {
+    return;
+  }
+  app.voices = catalog;
+  renderDetail();
+}
+
+function changeVoice(url: string, voiceId: string): void {
+  saveVoiceChoice_inplace(store, url, voiceId);
+  if (url === app.serverUrl) {
+    renderDetail();
+  }
 }
 
 function renderMicState(): void {
@@ -170,10 +205,14 @@ async function startConnection(): Promise<void> {
   app.agentAnnounced = false;
   const generation = ++app.generation;
   dispatchIndicator("connect-requested");
-  const health = await checkHealth(app.serverUrl, (url, init) => fetch(url, init));
+  const [health, voices] = await Promise.all([
+    checkHealth(app.serverUrl, (url, init) => fetch(url, init)),
+    loadVoices(app.serverUrl),
+  ]);
   if (!isCurrent(generation)) {
     return;
   }
+  app.voices = voices ?? app.voices;
   if (!health.ok) {
     setHealth("down", null);
     failCall({ kind: "server-unreachable", url: health.url });
@@ -184,7 +223,7 @@ async function startConnection(): Promise<void> {
 }
 
 async function openSession(generation: number): Promise<void> {
-  const session = createSession(app.serverUrl, buildHandlers(generation));
+  const session = createSession(app.serverUrl, currentVoiceId(), buildHandlers(generation));
   app.session = session;
   try {
     await session.connect();
@@ -343,8 +382,10 @@ function saveServer(url: string): void {
     return;
   }
   app.providers = null;
+  app.voices = null;
   setHealth("unknown", null);
   void refreshHealth();
+  void refreshVoices();
 }
 
 async function refreshHealth(): Promise<void> {
@@ -419,6 +460,10 @@ function wireEvents(): void {
     currentTheme: () => app.themePreference,
     onThemeChange: changeTheme,
     onSave: saveServer,
+    loadVoices,
+    chosenVoice: (url, catalog) => effectiveVoiceId(catalog, readVoiceChoice(store, url)),
+    onVoiceChange: changeVoice,
+    isCallActive: () => !isResting(app.indicator),
   });
   elements.settingsOpen.addEventListener("click", openSettings);
   elements.serverChip.addEventListener("click", openSettings);
@@ -445,6 +490,7 @@ function init(): void {
   watchOrbContext();
   renderStatus();
   renderTranscript_inplace(elements, app.transcript);
+  void refreshVoices();
   if (demoState !== null) {
     enterDemo(demoState);
   } else {

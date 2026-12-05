@@ -84,6 +84,62 @@
   border-color: var(--danger);
 }
 
+.voice-field[hidden],
+.voice-hint[hidden] {
+  display: none;
+}
+
+.select-wrap {
+  position: relative;
+}
+
+.select-wrap select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 calc(var(--space-4) + 28px) 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-hover);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast), background-color var(--duration-fast);
+}
+
+.select-wrap select:hover {
+  background: var(--surface-press);
+}
+
+.select-wrap select:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.select-wrap select option {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.select-wrap svg.select-chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.voice-hint {
+  color: var(--accent);
+}
+
 .hint {
   margin: 0;
   color: var(--text-muted);

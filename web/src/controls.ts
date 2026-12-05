@@ -17,6 +17,7 @@ export type CallView = {
 
 export type DetailFacts = {
   providers: string | null;
+  voice: string | null;
   elapsedMs: number;
   endedBy: EndedBy | null;
   serverLabel: string;
@@ -50,7 +51,7 @@ export function callView(state: IndicatorState): CallView {
 
 export function statusDetail(state: IndicatorState, facts: DetailFacts): string {
   if (isConversationActive(state)) {
-    return joinParts([formatDuration(facts.elapsedMs), facts.providers]);
+    return joinParts([formatDuration(facts.elapsedMs), facts.voice, facts.providers]);
   }
   if (state === "connecting") {
     return `Reaching ${facts.serverLabel}`;
@@ -62,7 +63,8 @@ export function statusDetail(state: IndicatorState, facts: DetailFacts): string 
   if (state === "error") {
     return "";
   }
-  return facts.providers ?? "Start a call and just talk";
+  const idle = joinParts([facts.voice, facts.providers]);
+  return idle === "" ? "Start a call and just talk" : idle;
 }
 
 export function serverLabel(serverUrl: string): string {

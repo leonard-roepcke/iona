@@ -78,6 +78,7 @@ describe("callView", () => {
 describe("statusDetail", () => {
   const facts = {
     providers: "whisper · claude · piper",
+    voice: null,
     elapsedMs: 83_000,
     endedBy: null,
     serverLabel: "localhost:7860",
@@ -93,6 +94,13 @@ describe("statusDetail", () => {
     expect(statusDetail("idle", facts)).toBe("whisper · claude · piper");
     expect(statusDetail("idle", { ...facts, providers: null })).toBe("Start a call and just talk");
     expect(statusDetail("error", facts)).toBe("");
+  });
+
+  it("puts the voice label before the providers", () => {
+    const voiced = { ...facts, voice: "VCTK p250" };
+    expect(statusDetail("idle", voiced)).toBe("VCTK p250  ·  whisper · claude · piper");
+    expect(statusDetail("listening", voiced)).toBe("1:23  ·  VCTK p250  ·  whisper · claude · piper");
+    expect(statusDetail("idle", { ...voiced, providers: null })).toBe("VCTK p250");
   });
 
   it("says who ended the call", () => {
