@@ -47,8 +47,12 @@ class LlmSettings(BaseModel):
 
 class TtsSettings(BaseModel):
     provider: str = "piper"
-    voice: str = "en_US-lessac-medium"
+    voice: str = "en_GB-alan-medium"
+    speaker: int | str | None = None
+    speed: float = Field(default=1.0, gt=0)
     models_dir: str = "models/piper"
+    kokoro_model: str = "models/kokoro/kokoro-v1.0.onnx"
+    kokoro_voices: str = "models/kokoro/voices-v1.0.bin"
     use_cuda: bool = False
 
 

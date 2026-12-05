@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VOICE="${1:-en_US-lessac-medium}"
+VOICE="${1:-en_GB-alan-medium}"
 WHISPER_MODEL="${WHISPER_MODEL:-base.en}"
 SKIP_WHISPER="${SKIP_WHISPER:-0}"
+WITH_KOKORO="${WITH_KOKORO:-0}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PIPER_DIR="${REPO_ROOT}/models/piper"
+KOKORO_DIR="${REPO_ROOT}/models/kokoro"
 BASE_URL="https://huggingface.co/rhasspy/piper-voices/resolve/main"
+KOKORO_URL="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 
 IFS='-' read -r LOCALE SPEAKER QUALITY <<< "${VOICE}"
 if [[ -z "${LOCALE}" || -z "${SPEAKER:-}" || -z "${QUALITY:-}" ]]; then
-    echo "Invalid voice name '${VOICE}', expected e.g. en_US-lessac-medium" >&2
+    echo "Invalid voice name '${VOICE}', expected e.g. en_GB-alan-medium" >&2
     exit 1
 fi
 LANGUAGE="${LOCALE%%_*}"
@@ -33,6 +36,12 @@ download() {
 
 download "${VOICE_URL}/${VOICE}.onnx" "${PIPER_DIR}/${VOICE}.onnx"
 download "${VOICE_URL}/${VOICE}.onnx.json" "${PIPER_DIR}/${VOICE}.onnx.json"
+
+if [[ "${WITH_KOKORO}" == "1" ]]; then
+    mkdir -p "${KOKORO_DIR}"
+    download "${KOKORO_URL}/kokoro-v1.0.onnx" "${KOKORO_DIR}/kokoro-v1.0.onnx"
+    download "${KOKORO_URL}/voices-v1.0.bin" "${KOKORO_DIR}/voices-v1.0.bin"
+fi
 
 if [[ "${SKIP_WHISPER}" == "1" ]]; then
     echo "Skipping Whisper model download (SKIP_WHISPER=1)"

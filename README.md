@@ -21,7 +21,7 @@ The long-term goal is a home assistant that can control smart home devices throu
 - Voice activity detection with Silero VAD
 - Local speech-to-text with Whisper (faster-whisper)
 - Pluggable LLMs: Claude (Anthropic, default), Ollama, or any OpenAI-compatible API
-- Local text-to-speech with Piper
+- Local text-to-speech with Piper (British male voice by default), optionally Kokoro
 - Tool calling: current time, plus a smart home tool set backed by a fake in-memory provider (ready for real integrations)
 - Browser UI with live transcripts, usable from GitHub Pages or `http://localhost:7860`
 - Configuration via `config.toml`, `.env` and `IONA_` environment variables
@@ -96,7 +96,7 @@ Settings are read in this order (highest priority first):
 | --- | --- | --- |
 | `[stt]` | `whisper` | `model = "base.en"`, `device = "auto"`, `language = "en"` |
 | `[llm]` | `anthropic` | `model = "claude-haiku-5-5"`, `base_url`, `temperature` (unset), `max_tokens = 300` |
-| `[tts]` | `piper` | `voice = "en_US-lessac-medium"`, `models_dir = "models/piper"` |
+| `[tts]` | `piper` (or `kokoro`) | `voice = "en_GB-alan-medium"`, `speaker`, `speed = 1.0`, `models_dir = "models/piper"`, `kokoro_model`, `kokoro_voices` |
 | `[agent]` | | `name = "Iona"`, `system_prompt`, `greet_on_connect = true` |
 | `[tools]` | | `enabled = ["get_time", "list_devices", "set_device_power"]`, `smart_home_provider = "fake"` |
 | `[server]` | | `host = "127.0.0.1"`, `port = 7860`, `cors_origins`, `web_dir = "web/dist"` |
@@ -105,7 +105,8 @@ Examples using environment variables:
 
 ```bash
 IONA_LLM__PROVIDER=ollama IONA_LLM__MODEL=llama3.2 uv run iona
-IONA_STT__MODEL=base.en IONA_TTS__VOICE=en_GB-alan-medium uv run iona
+IONA_STT__MODEL=base.en IONA_TTS__VOICE=en_GB-semaine-medium IONA_TTS__SPEAKER=obadiah uv run iona
+IONA_TTS__PROVIDER=kokoro IONA_TTS__VOICE=bm_george uv run iona
 ```
 
 LLM providers:

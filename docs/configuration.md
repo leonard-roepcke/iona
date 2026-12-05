@@ -59,12 +59,20 @@ Providers:
 
 | TOML key | Env var | Default | Description |
 | --- | --- | --- | --- |
-| `tts.provider` | `IONA_TTS__PROVIDER` | `"piper"` | TTS provider name. |
-| `tts.voice` | `IONA_TTS__VOICE` | `"en_US-lessac-medium"` | Piper voice. See the [Piper voices](https://huggingface.co/rhasspy/piper-voices). |
-| `tts.models_dir` | `IONA_TTS__MODELS_DIR` | `"models/piper"` | Directory for voice files. Missing voices are downloaded on first use. |
+| `tts.provider` | `IONA_TTS__PROVIDER` | `"piper"` | TTS provider name: `piper` or `kokoro`. |
+| `tts.voice` | `IONA_TTS__VOICE` | `"en_GB-alan-medium"` | Voice of the chosen provider. Piper: a [Piper voice](https://huggingface.co/rhasspy/piper-voices) name. Kokoro: a voice ID such as `bm_george`, `bm_lewis` or `bm_fable` (the first letter picks the language, `b` is British English). |
+| `tts.speaker` | `IONA_TTS__SPEAKER` | none | Piper only: speaker of a multi-speaker voice, by name or index from the voice's `.onnx.json` (e.g. `obadiah` for `en_GB-semaine-medium`). |
+| `tts.speed` | `IONA_TTS__SPEED` | `1.0` | Speaking rate; above 1 is faster. |
+| `tts.models_dir` | `IONA_TTS__MODELS_DIR` | `"models/piper"` | Directory for Piper voice files. Missing voices are downloaded on first use. |
+| `tts.kokoro_model` | `IONA_TTS__KOKORO_MODEL` | `"models/kokoro/kokoro-v1.0.onnx"` | Kokoro ONNX model file. |
+| `tts.kokoro_voices` | `IONA_TTS__KOKORO_VOICES` | `"models/kokoro/voices-v1.0.bin"` | Kokoro voices file. |
 | `tts.use_cuda` | `IONA_TTS__USE_CUDA` | `false` | Run Piper on the GPU. |
 
-`./scripts/download_models.sh [voice]` downloads a voice ahead of time.
+`./scripts/download_models.sh [voice]` downloads a Piper voice ahead of time; `WITH_KOKORO=1 ./scripts/download_models.sh` also downloads the Kokoro model.
+
+The TTS model is loaded once when the server starts and shared by all sessions.
+
+Piper is the default because it is fast on a laptop CPU: on an 8-core laptop under load, Piper starts speaking one sentence in about 0.2 to 1.6 s (real-time factor 0.3 to 1.3), while Kokoro sounds more natural but needs 6 to 23 s (real-time factor 2 to 7). Kokoro suits a fast desktop CPU or a GPU.
 
 ## Agent
 
@@ -106,7 +114,8 @@ model = "llama3.2"
 temperature = 0.6
 
 [tts]
-voice = "en_US-lessac-medium"
+voice = "en_GB-alan-medium"
+speed = 1.0
 
 [agent]
 name = "Iona"

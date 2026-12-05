@@ -37,7 +37,9 @@ def test_defaults():
     assert settings.llm.base_url is None
     assert settings.llm.max_tokens == 300
     assert settings.tts.provider == "piper"
-    assert settings.tts.voice == "en_US-lessac-medium"
+    assert settings.tts.voice == "en_GB-alan-medium"
+    assert settings.tts.speaker is None
+    assert settings.tts.speed == 1.0
     assert settings.tts.use_cuda is False
     assert settings.agent.name == "Iona"
     assert settings.agent.system_prompt is None

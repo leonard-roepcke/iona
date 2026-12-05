@@ -14,7 +14,7 @@ Iona consists of two parts:
 | Speech-to-text | `WhisperSTTService` (faster-whisper, `base.en`, int8) | local |
 | Language model | `AnthropicLLMService`, `OLLamaLLMService` or `OpenAILLMService` | cloud or local |
 | Tools | `get_time`, `list_devices`, `set_device_power` | local |
-| Text-to-speech | `PiperTTSService` (`en_US-lessac-medium`) | local |
+| Text-to-speech | `PiperTTSService` (`en_GB-alan-medium`), optionally `KokoroTTSService` | local |
 | Orchestration | `PipelineWorker` + `WorkerRunner` | local |
 
 ## Frame flow
@@ -36,7 +36,7 @@ flowchart LR
 2. The STT service transcribes speech into transcription frames.
 3. The user aggregator (with Silero VAD) detects when the user starts and stops speaking, collects the transcription and adds a user message to the shared `LLMContext`, then triggers the LLM.
 4. The LLM streams text tokens. If it requests a function call, the registered tool handler runs and the result is fed back into the context.
-5. The TTS service turns text into audio frames.
+5. The TTS service turns text into audio frames. Text without anything to say (only punctuation, emoji or markdown markers) is dropped before synthesis, so it never opens a TTS context that ends without audio.
 6. `transport.output()` sends the audio to the browser.
 7. The assistant aggregator stores what the bot actually said in the context.
 
@@ -57,7 +57,9 @@ src/iona/
 ├── pipeline.py          build_processors(), build_context(), build_worker()
 ├── providers/
 │   ├── __init__.py      STT_REGISTRY, LLM_REGISTRY, TTS_REGISTRY, create_stt/llm/tts
-│   └── registry.py      ProviderRegistry, UnknownProviderError
+│   ├── registry.py      ProviderRegistry, UnknownProviderError
+│   ├── tts.py           shared Piper/Kokoro models, preload_tts(), speakable_text()
+│   └── whisper.py       shared Whisper model, preload_whisper()
 └── tools/
     ├── __init__.py      SMART_HOME_PROVIDERS, build_tools()
     ├── base.py          Tool, to_function_schema, to_tools_schema, execute_tool,
@@ -71,6 +73,8 @@ Design notes:
 
 - Importing `iona.providers` never loads a model. Heavy Pipecat service imports happen inside the factory functions, so tests and the health endpoint stay fast.
 - `server.create_app` takes an injectable `bot_runner`, so the HTTP layer can be tested without audio or models.
+- Whisper and the TTS model are loaded once at server startup (`server.lifespan`) and shared by all sessions, so connecting is fast.
+- Local TTS services wait up to 30 s for a sentence's first audio (`LOCAL_TTS_STOP_FRAME_TIMEOUT_SECS`). Pipecat's default of 3 s is shorter than local synthesis of a long sentence on a busy CPU, which closed the context early and reported "TTS context ... completed with no audio" (and three in a row made the TTS unusable and ended the call).
 - `execute_tool` never raises: unknown tools and handler exceptions become `{"error": ...}` results the LLM can explain to the user.
 
 ## HTTP endpoints

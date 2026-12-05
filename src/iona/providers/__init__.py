@@ -1,4 +1,3 @@
-from pathlib import Path
 from typing import Any
 
 from iona.config import LlmSettings, Settings
@@ -107,10 +106,56 @@ def create_openai_llm(settings: Settings) -> Any:
 def create_piper_tts(settings: Settings) -> Any:
     from pipecat.services.piper.tts import PiperTTSService
 
-    return PiperTTSService(
-        download_dir=Path(settings.tts.models_dir),
-        use_cuda=settings.tts.use_cuda,
-        settings=PiperTTSService.Settings(voice=settings.tts.voice),
+    from iona.providers.tts import (
+        load_piper_voice,
+        local_tts_options,
+        piper_length_scale,
+        piper_model_path,
+        piper_speaker_id,
+        shared_piper_class,
+    )
+
+    tts = settings.tts
+    voice = load_piper_voice(str(piper_model_path(tts)), tts.use_cuda)
+    service_class = shared_piper_class(PiperTTSService)
+    return service_class(
+        voice=voice,
+        settings=PiperTTSService.Settings(
+            model=None,
+            voice=tts.voice,
+            language=None,
+            speaker_id=piper_speaker_id(tts.speaker, dict(voice.config.speaker_id_map)),
+            length_scale=piper_length_scale(tts.speed, voice.config.length_scale),
+            noise_scale=None,
+            noise_w_scale=None,
+        ),
+        **local_tts_options(),
+    )
+
+
+@TTS_REGISTRY.register("kokoro")
+def create_kokoro_tts(settings: Settings) -> Any:
+    from pipecat.services.kokoro.tts import KokoroTTSService
+    from pipecat.transcriptions.language import Language
+
+    from iona.providers.tts import (
+        kokoro_language,
+        load_kokoro,
+        local_tts_options,
+        shared_kokoro_class,
+    )
+
+    tts = settings.tts
+    service_class = shared_kokoro_class(KokoroTTSService)
+    return service_class(
+        kokoro=load_kokoro(tts.kokoro_model, tts.kokoro_voices),
+        settings=KokoroTTSService.Settings(
+            model=None,
+            voice=tts.voice,
+            language=Language(kokoro_language(tts.voice)),
+            speed=tts.speed,
+        ),
+        **local_tts_options(),
     )
 
 
