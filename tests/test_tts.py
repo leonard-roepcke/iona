@@ -192,9 +192,11 @@ def recording_loader(calls):
 @pytest.mark.parametrize(
     ("tts", "piper_calls", "kokoro_calls"),
     [
-        ({"voice": "en_GB-alan-medium", "models_dir": "voices"}, 1, 0),
-        ({"provider": "kokoro", "voice": "bm_george"}, 0, 1),
-        ({"provider": "other"}, 0, 0),
+        ({"voice": "en_GB-alan-medium", "models_dir": "voices", "presets": []}, 1, 0),
+        ({"provider": "kokoro", "voice": "bm_george", "presets": []}, 0, 1),
+        ({"provider": "other", "presets": []}, 0, 0),
+        ({}, 2, 0),
+        ({"provider": "kokoro", "voice": "bm_george"}, 2, 1),
     ],
 )
 def test_preload_loads_configured_tts(monkeypatch, tts, piper_calls, kokoro_calls):

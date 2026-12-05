@@ -2,8 +2,9 @@ import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
-from fastapi import BackgroundTasks, FastAPI
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -18,6 +19,7 @@ from iona import __version__
 from iona.config import Settings
 from iona.providers.tts import preload_tts
 from iona.providers.whisper import preload_whisper
+from iona.voices import requested_voice_id, voices_payload, with_voice
 
 BotRunner = Callable[[SmallWebRTCConnection, Settings], Awaitable[None]]
 
@@ -65,15 +67,29 @@ def add_middlewares_inplace(app: FastAPI, settings: Settings) -> None:
     )
 
 
+def parse_offer(body: dict[str, Any]) -> SmallWebRTCRequest:
+    try:
+        return SmallWebRTCRequest.from_dict(body)
+    except TypeError as error:
+        raise HTTPException(status_code=422, detail="Invalid WebRTC offer") from error
+
+
 def add_api_routes_inplace(app: FastAPI, settings: Settings, bot_runner: BotRunner) -> None:
     @app.get("/api/health")
     async def health() -> dict:
         return health_payload(settings)
 
+    @app.get("/api/voices")
+    async def voices() -> dict:
+        return voices_payload(settings)
+
     @app.post("/api/offer")
-    async def offer(request: SmallWebRTCRequest, background_tasks: BackgroundTasks) -> dict:
+    async def offer(body: dict[str, Any], background_tasks: BackgroundTasks) -> dict:
+        request = parse_offer(body)
+        session_settings = with_voice(settings, requested_voice_id(request.request_data))
+
         async def on_connection(connection: SmallWebRTCConnection) -> None:
-            background_tasks.add_task(bot_runner, connection, settings)
+            background_tasks.add_task(bot_runner, connection, session_settings)
 
         handler: SmallWebRTCRequestHandler = app.state.webrtc_handler
         answer = await handler.handle_web_request(

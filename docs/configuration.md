@@ -74,6 +74,23 @@ The TTS model is loaded once when the server starts and shared by all sessions.
 
 Piper is the default because it is fast on a laptop CPU: on an 8-core laptop under load, Piper starts speaking one sentence in about 0.2 to 1.6 s (real-time factor 0.3 to 1.3), while Kokoro sounds more natural but needs 6 to 23 s (real-time factor 2 to 7). Kokoro suits a fast desktop CPU or a GPU.
 
+
+### Voice presets
+
+`tts.presets` lists the voices you can pick in the web UI and Android app (Settings > Voice).
+The server lists them at `GET /api/voices`; the client sends the chosen id in the WebRTC offer
+as `requestData: {"voice": "<id>"}`, and it applies to that call. All preset models are loaded
+at startup. If `tts.voice` matches no preset, it is offered as `default`.
+
+```toml
+[[tts.presets]]
+id = "vctk-p250"
+label = "VCTK p250"
+provider = "piper"
+voice = "en_GB-vctk-medium"
+speaker = "p250"
+```
+
 ## Agent
 
 | TOML key | Env var | Default | Description |

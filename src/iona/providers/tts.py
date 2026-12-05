@@ -127,6 +127,13 @@ def shared_kokoro_class(base: type) -> type:
 
 
 def preload_tts(settings: Settings) -> None:
+    from iona.voices import settings_per_voice
+
+    for voice_settings in settings_per_voice(settings):
+        preload_voice(voice_settings)
+
+
+def preload_voice(settings: Settings) -> None:
     tts = settings.tts
     if tts.provider == "piper":
         load_piper_voice(str(piper_model_path(tts)), tts.use_cuda)

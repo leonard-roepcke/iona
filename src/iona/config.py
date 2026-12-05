@@ -45,6 +45,32 @@ class LlmSettings(BaseModel):
     max_tokens: int = 300
 
 
+class VoicePreset(BaseModel):
+    id: str
+    label: str
+    voice: str
+    speaker: int | str | None = None
+    provider: str | None = None
+
+
+def default_voice_presets() -> list[VoicePreset]:
+    return [
+        VoicePreset(
+            id="southern",
+            label="Southern English (female)",
+            voice="en_GB-southern_english_female-low",
+            provider="piper",
+        ),
+        VoicePreset(
+            id="vctk-p250",
+            label="VCTK p250",
+            voice="en_GB-vctk-medium",
+            speaker="p250",
+            provider="piper",
+        ),
+    ]
+
+
 class TtsSettings(BaseModel):
     provider: str = "piper"
     voice: str = "en_GB-southern_english_female-low"
@@ -54,6 +80,7 @@ class TtsSettings(BaseModel):
     kokoro_model: str = "models/kokoro/kokoro-v1.0.onnx"
     kokoro_voices: str = "models/kokoro/voices-v1.0.bin"
     use_cuda: bool = False
+    presets: list[VoicePreset] = Field(default_factory=default_voice_presets)
 
 
 class AgentSettings(BaseModel):

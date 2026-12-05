@@ -54,6 +54,20 @@ kokoro_model = "models/kokoro/kokoro-v1.0.onnx"
 kokoro_voices = "models/kokoro/voices-v1.0.bin"
 use_cuda = false
 
+# Voices selectable in the app (Settings > Voice). The voice above is the default.
+[[tts.presets]]
+id = "southern"
+label = "Southern English (female)"
+provider = "piper"
+voice = "en_GB-southern_english_female-low"
+
+[[tts.presets]]
+id = "vctk-p250"
+label = "VCTK p250"
+provider = "piper"
+voice = "en_GB-vctk-medium"
+speaker = "p250"
+
 [agent]
 name = "Iona"
 # Leave unset to use the built-in spoken-friendly prompt.

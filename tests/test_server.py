@@ -127,10 +127,10 @@ def test_handler_stored_on_app_state(web_settings):
     assert isinstance(app.state.webrtc_handler, SmallWebRTCRequestHandler)
 
 
-async def post_offer(app, offer):
+async def post_offer(app, offer, extra=None):
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as http:
-        body = {"sdp": offer.sdp, "type": offer.type}
+        body = {"sdp": offer.sdp, "type": offer.type, **(extra or {})}
         return await http.post("/api/offer", json=body)
 
 
@@ -157,6 +157,35 @@ async def test_real_offer_gets_answer_and_starts_bot(web_settings):
         await peer.setRemoteDescription(
             RTCSessionDescription(sdp=answer["sdp"], type=answer["type"])
         )
+    finally:
+        await peer.close()
+        await app.state.webrtc_handler.close()
+
+
+def test_voices_endpoint(client):
+    response = client.get("/api/voices")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["default"] == "southern"
+    assert {"id": "vctk-p250", "label": "VCTK p250"} in payload["voices"]
+
+
+async def test_offer_with_voice_selects_preset(web_settings):
+    from aiortc import RTCConfiguration, RTCPeerConnection
+
+    bot_runner = RecordingBotRunner()
+    app = create_app(web_settings, bot_runner=bot_runner)
+    peer = RTCPeerConnection(configuration=RTCConfiguration(iceServers=[]))
+    try:
+        peer.addTransceiver("audio", direction="sendrecv")
+        await peer.setLocalDescription(await peer.createOffer())
+        extra = {"requestData": {"voice": "vctk-p250"}}
+        response = await post_offer(app, peer.localDescription, extra)
+        assert response.status_code == 200
+        await asyncio.wait_for(bot_runner.called.wait(), timeout=5)
+        _, received_settings = bot_runner.calls[0]
+        assert received_settings.tts.voice == "en_GB-vctk-medium"
+        assert received_settings.tts.speaker == "p250"
     finally:
         await peer.close()
         await app.state.webrtc_handler.close()
