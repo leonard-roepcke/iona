@@ -45,6 +45,7 @@ def register_event_handlers_inplace(
 
 
 async def run_bot(connection: SmallWebRTCConnection, settings: Settings) -> None:
+    logger.info(f"Starting call with voice {settings.tts.voice} (speaker {settings.tts.speaker})")
     transport = create_transport(connection)
     llm = create_llm(settings)
     tools = build_tools(settings)
