@@ -41,7 +41,7 @@ class LlmSettings(BaseModel):
     provider: str = "anthropic"
     model: str = "claude-haiku-5-5"
     base_url: str | None = None
-    temperature: float = 0.7
+    temperature: float | None = None
     max_tokens: int = 300
 
 

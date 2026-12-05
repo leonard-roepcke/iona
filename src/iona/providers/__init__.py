@@ -43,6 +43,13 @@ def create_whisper_stt(settings: Settings) -> Any:
     )
 
 
+def sampling_options(llm: LlmSettings) -> dict[str, Any]:
+    options: dict[str, Any] = {"max_tokens": llm.max_tokens}
+    if llm.temperature is not None:
+        options["temperature"] = llm.temperature
+    return options
+
+
 @LLM_REGISTRY.register("anthropic")
 def create_anthropic_llm(settings: Settings) -> Any:
     api_key = secret_value(settings.anthropic_api_key)
@@ -59,8 +66,7 @@ def create_anthropic_llm(settings: Settings) -> Any:
         settings=AnthropicLLMService.Settings(
             model=settings.llm.model,
             system_instruction=build_system_prompt(settings),
-            temperature=settings.llm.temperature,
-            max_tokens=settings.llm.max_tokens,
+            **sampling_options(settings.llm),
         ),
     )
 
@@ -74,8 +80,7 @@ def create_ollama_llm(settings: Settings) -> Any:
         settings=OLLamaLLMService.Settings(
             model=ollama_model(settings.llm),
             system_instruction=build_system_prompt(settings),
-            temperature=settings.llm.temperature,
-            max_tokens=settings.llm.max_tokens,
+            **sampling_options(settings.llm),
         ),
     )
 
@@ -90,8 +95,7 @@ def create_openai_llm(settings: Settings) -> Any:
         settings=OpenAILLMService.Settings(
             model=settings.llm.model,
             system_instruction=build_system_prompt(settings),
-            temperature=settings.llm.temperature,
-            max_tokens=settings.llm.max_tokens,
+            **sampling_options(settings.llm),
         ),
     )
 

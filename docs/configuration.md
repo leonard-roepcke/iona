@@ -46,7 +46,7 @@ IONA_TOOLS__ENABLED='["get_time"]'
 | `llm.provider` | `IONA_LLM__PROVIDER` | `"anthropic"` | `anthropic`, `ollama` or `openai`. |
 | `llm.model` | `IONA_LLM__MODEL` | `"claude-haiku-5-5"` | Model name. With `ollama`, the Claude default is replaced by `llama3.2`. |
 | `llm.base_url` | `IONA_LLM__BASE_URL` | none | API base URL. `ollama` defaults to `http://localhost:11434/v1`; `openai` uses the OpenAI API if unset. |
-| `llm.temperature` | `IONA_LLM__TEMPERATURE` | `0.7` | Sampling temperature. |
+| `llm.temperature` | `IONA_LLM__TEMPERATURE` | unset | Sampling temperature. Leave unset for Claude (newer models reject it). |
 | `llm.max_tokens` | `IONA_LLM__MAX_TOKENS` | `300` | Maximum tokens per answer. Short answers suit voice. |
 
 Providers:

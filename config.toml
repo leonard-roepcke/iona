@@ -34,7 +34,8 @@ provider = "anthropic"
 model = "claude-haiku-5-5"
 # Optional endpoint for ollama/openai, e.g. "http://localhost:11434/v1"
 # base_url = "http://localhost:11434/v1"
-temperature = 0.7
+# Unset by default: newer Claude models reject it. Set it for ollama/openai if wanted.
+# temperature = 0.7
 max_tokens = 300
 
 [tts]

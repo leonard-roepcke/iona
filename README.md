@@ -95,7 +95,7 @@ Settings are read in this order (highest priority first):
 | Section | Default provider | Key settings |
 | --- | --- | --- |
 | `[stt]` | `whisper` | `model = "small.en"`, `device = "auto"`, `language = "en"` |
-| `[llm]` | `anthropic` | `model = "claude-haiku-5-5"`, `base_url`, `temperature = 0.7`, `max_tokens = 300` |
+| `[llm]` | `anthropic` | `model = "claude-haiku-5-5"`, `base_url`, `temperature` (unset), `max_tokens = 300` |
 | `[tts]` | `piper` | `voice = "en_US-lessac-medium"`, `models_dir = "models/piper"` |
 | `[agent]` | | `name = "Iona"`, `system_prompt`, `greet_on_connect = true` |
 | `[tools]` | | `enabled = ["get_time", "list_devices", "set_device_power"]`, `smart_home_provider = "fake"` |
