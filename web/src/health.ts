@@ -37,6 +37,11 @@ export function formatProviders(health: Health): string {
   return `STT ${stt} · LLM ${llm} · TTS ${tts}`;
 }
 
+export function compactProviders(health: Health): string {
+  const { stt, llm, tts } = health.providers;
+  return [stt, llm, tts].join(" · ");
+}
+
 export async function checkHealth(
   serverUrl: string,
   fetchFn: FetchLike,

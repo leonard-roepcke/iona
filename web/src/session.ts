@@ -21,6 +21,9 @@ export type SessionHandlers = {
   onBotTrack: (track: MediaStreamTrack) => void;
   onDisconnected: () => void;
   onError: (error: AppError) => void;
+  onUserLevel: (level: number) => void;
+  onBotLevel: (level: number) => void;
+  onServerMessage: (message: unknown) => void;
 };
 
 export type Session = {
@@ -65,6 +68,9 @@ function buildCallbacks(handlers: SessionHandlers): RTVIEventCallbacks {
     onDeviceError: (error: DeviceError) => handlers.onError(classifyConnectError(error)),
     onError: (message: RTVIMessage) =>
       handlers.onError({ kind: "server-error", detail: describeUnknown(message) }),
+    onClientUserAudioLevel: (level: number) => handlers.onUserLevel(level),
+    onClientBotAudioLevel: (level: number) => handlers.onBotLevel(level),
+    onServerMessage: (message: unknown) => handlers.onServerMessage(message),
   };
 }
 

@@ -1,78 +1,140 @@
-import type { ConnectView, MicView } from "./controls";
-import { type IndicatorState, indicatorLabel } from "./indicator";
-import type { Theme } from "./theme";
-import { themeToggleLabel } from "./theme";
+import type { CallView, MicView } from "./controls";
+import type { IndicatorState } from "./indicator";
+import type { ThemePreference } from "./storage";
+import { THEME_COLORS, type Theme } from "./theme";
 import type { Transcript, TranscriptEntry } from "./transcript";
 
+export type Health = "unknown" | "ok" | "down";
+
 export type Elements = {
-  form: HTMLFormElement;
-  urlInput: HTMLInputElement;
-  connectButton: HTMLButtonElement;
-  indicator: HTMLElement;
-  indicatorLabel: HTMLElement;
-  providers: HTMLElement;
-  micStatus: HTMLElement;
-  micToggle: HTMLButtonElement;
+  app: HTMLElement;
+  visual: HTMLElement;
+  orb: HTMLCanvasElement;
+  statusLabel: HTMLElement;
+  statusDetail: HTMLElement;
   error: HTMLElement;
+  errorText: HTMLElement;
+  errorSettings: HTMLButtonElement;
+  micToggle: HTMLButtonElement;
+  callButton: HTMLButtonElement;
+  callLabel: HTMLElement;
+  transcriptToggle: HTMLButtonElement;
+  transcriptCount: HTMLElement;
+  transcriptPanel: HTMLElement;
+  transcriptClose: HTMLButtonElement;
   transcript: HTMLOListElement;
   transcriptEmpty: HTMLElement;
   clearTranscript: HTMLButtonElement;
-  themeToggle: HTMLButtonElement;
+  serverChip: HTMLButtonElement;
+  serverDot: HTMLElement;
+  serverLabel: HTMLElement;
+  settingsOpen: HTMLButtonElement;
+  settings: HTMLDialogElement;
+  settingsForm: HTMLFormElement;
+  urlInput: HTMLInputElement;
+  serverTest: HTMLButtonElement;
+  serverTestResult: HTMLElement;
+  settingsError: HTMLElement;
   botAudio: HTMLAudioElement;
 };
 
 export function findElements(root: Document): Elements {
+  const find = <T extends HTMLElement>(id: string, type: { new (): T; prototype: T }) =>
+    requireElement(root, id, type);
   return {
-    form: requireElement(root, "connect-form", HTMLFormElement),
-    urlInput: requireElement(root, "server-url", HTMLInputElement),
-    connectButton: requireElement(root, "connect-button", HTMLButtonElement),
-    indicator: requireElement(root, "indicator", HTMLElement),
-    indicatorLabel: requireElement(root, "indicator-label", HTMLElement),
-    providers: requireElement(root, "providers", HTMLElement),
-    micStatus: requireElement(root, "mic-status", HTMLElement),
-    micToggle: requireElement(root, "mic-toggle", HTMLButtonElement),
-    error: requireElement(root, "error", HTMLElement),
-    transcript: requireElement(root, "transcript", HTMLOListElement),
-    transcriptEmpty: requireElement(root, "transcript-empty", HTMLElement),
-    clearTranscript: requireElement(root, "clear-transcript", HTMLButtonElement),
-    themeToggle: requireElement(root, "theme-toggle", HTMLButtonElement),
-    botAudio: requireElement(root, "bot-audio", HTMLAudioElement),
+    app: find("app", HTMLElement),
+    visual: find("visual", HTMLElement),
+    orb: find("orb", HTMLCanvasElement),
+    statusLabel: find("status-label", HTMLElement),
+    statusDetail: find("status-detail", HTMLElement),
+    error: find("error", HTMLElement),
+    errorText: find("error-text", HTMLElement),
+    errorSettings: find("error-settings", HTMLButtonElement),
+    micToggle: find("mic-toggle", HTMLButtonElement),
+    callButton: find("call-button", HTMLButtonElement),
+    callLabel: find("call-label", HTMLElement),
+    transcriptToggle: find("transcript-toggle", HTMLButtonElement),
+    transcriptCount: find("transcript-count", HTMLElement),
+    transcriptPanel: find("transcript-panel", HTMLElement),
+    transcriptClose: find("transcript-close", HTMLButtonElement),
+    transcript: find("transcript", HTMLOListElement),
+    transcriptEmpty: find("transcript-empty", HTMLElement),
+    clearTranscript: find("clear-transcript", HTMLButtonElement),
+    serverChip: find("server-chip", HTMLButtonElement),
+    serverDot: find("server-dot", HTMLElement),
+    serverLabel: find("server-label", HTMLElement),
+    settingsOpen: find("settings-open", HTMLButtonElement),
+    settings: find("settings", HTMLDialogElement),
+    settingsForm: find("settings-form", HTMLFormElement),
+    urlInput: find("server-url", HTMLInputElement),
+    serverTest: find("server-test", HTMLButtonElement),
+    serverTestResult: find("server-test-result", HTMLElement),
+    settingsError: find("settings-error", HTMLElement),
+    botAudio: find("bot-audio", HTMLAudioElement),
   };
 }
 
-export function renderIndicator_inplace(elements: Elements, state: IndicatorState): void {
-  elements.indicator.dataset.state = state;
-  elements.indicatorLabel.textContent = indicatorLabel(state);
+export function renderState_inplace(elements: Elements, state: IndicatorState, label: string): void {
+  elements.visual.dataset.state = state;
+  elements.app.dataset.state = state;
+  setText_inplace(elements.statusLabel, label);
 }
 
-export function renderConnect_inplace(elements: Elements, view: ConnectView): void {
-  elements.connectButton.textContent = view.label;
-  elements.connectButton.disabled = view.disabled;
-  elements.urlInput.disabled = view.inputDisabled;
+export function renderDetail_inplace(elements: Elements, detail: string): void {
+  setText_inplace(elements.statusDetail, detail);
+}
+
+export function renderCall_inplace(elements: Elements, view: CallView): void {
+  elements.callButton.dataset.action = view.action;
+  setText_inplace(elements.callLabel, view.label);
 }
 
 export function renderMic_inplace(elements: Elements, view: MicView): void {
-  elements.micStatus.dataset.mic = view.status;
-  elements.micStatus.textContent = view.label;
-  elements.micToggle.textContent = view.buttonLabel;
+  elements.micToggle.dataset.mic = view.status;
   elements.micToggle.disabled = view.disabled;
+  elements.micToggle.setAttribute("aria-label", view.label);
   elements.micToggle.setAttribute("aria-pressed", String(view.pressed));
 }
 
 export function renderError_inplace(elements: Elements, message: string | null): void {
   elements.error.hidden = message === null;
-  elements.error.textContent = message ?? "";
+  setText_inplace(elements.errorText, message ?? "");
 }
 
-export function renderProviders_inplace(elements: Elements, text: string | null): void {
-  elements.providers.hidden = text === null;
-  elements.providers.textContent = text ?? "";
+export function renderServer_inplace(elements: Elements, label: string, health: Health): void {
+  setText_inplace(elements.serverLabel, label);
+  elements.serverDot.dataset.health = health;
+  elements.serverChip.setAttribute("aria-label", `Server ${label}, ${healthWord(health)}. Open settings`);
 }
 
-export function renderTheme_inplace(elements: Elements, root: HTMLElement, theme: Theme): void {
+export function renderTheme_inplace(root: HTMLElement, theme: Theme): void {
   root.dataset.theme = theme;
-  elements.themeToggle.setAttribute("aria-label", themeToggleLabel(theme));
-  elements.themeToggle.title = themeToggleLabel(theme);
+  const meta = root.ownerDocument.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  meta?.setAttribute("content", THEME_COLORS[theme]);
+}
+
+export function renderThemeChoice_inplace(elements: Elements, preference: ThemePreference): void {
+  const inputs = elements.settingsForm.querySelectorAll<HTMLInputElement>('input[name="theme"]');
+  inputs.forEach((input) => {
+    input.checked = input.value === preference;
+  });
+}
+
+export function renderTranscriptOpen_inplace(elements: Elements, open: boolean): void {
+  elements.app.dataset.transcript = open ? "open" : "closed";
+  elements.transcriptPanel.hidden = !open;
+  elements.transcriptToggle.setAttribute("aria-expanded", String(open));
+  elements.transcriptToggle.setAttribute("aria-label", open ? "Hide transcript" : "Show transcript");
+}
+
+export function renderSettingsMessage_inplace(
+  target: HTMLElement,
+  message: string | null,
+  tone: "ok" | "bad" | "pending" = "bad",
+): void {
+  target.hidden = message === null;
+  target.dataset.tone = tone;
+  setText_inplace(target, message ?? "");
 }
 
 export function renderTranscript_inplace(elements: Elements, transcript: Transcript): void {
@@ -80,8 +142,24 @@ export function renderTranscript_inplace(elements: Elements, transcript: Transcr
   const keep = new Set(transcript.entries.map((entry) => String(entry.id)));
   removeStaleItems_inplace(list, keep);
   transcript.entries.forEach((entry) => upsertEntry_inplace(list, entry));
-  elements.transcriptEmpty.hidden = transcript.entries.length > 0;
+  const count = transcript.entries.length;
+  elements.transcriptEmpty.hidden = count > 0;
+  elements.transcriptCount.hidden = count === 0;
+  setText_inplace(elements.transcriptCount, count > 99 ? "99+" : String(count));
   list.scrollTop = list.scrollHeight;
+}
+
+function healthWord(health: Health): string {
+  if (health === "ok") {
+    return "online";
+  }
+  return health === "down" ? "not reachable" : "not checked yet";
+}
+
+function setText_inplace(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) {
+    element.textContent = text;
+  }
 }
 
 function removeStaleItems_inplace(list: HTMLOListElement, keep: Set<string>): void {
@@ -106,23 +184,27 @@ function createEntryItem(document: Document, entry: TranscriptEntry): HTMLLIElem
   const speaker = document.createElement("span");
   speaker.className = "speaker";
   speaker.textContent = entry.speaker === "user" ? "You" : "Iona";
+  const bubble = document.createElement("p");
+  bubble.className = "bubble";
   const text = document.createElement("span");
   text.className = "text";
   const interim = document.createElement("span");
   interim.className = "interim";
-  item.append(speaker, text, interim);
+  bubble.append(text, interim);
+  item.append(speaker, bubble);
   return item;
 }
 
 function fillEntryItem_inplace(item: HTMLLIElement, entry: TranscriptEntry): void {
-  const text = item.querySelector(".text");
-  const interim = item.querySelector(".interim");
-  if (text !== null && text.textContent !== entry.text) {
-    text.textContent = entry.text;
+  const text = item.querySelector<HTMLElement>(".text");
+  const interim = item.querySelector<HTMLElement>(".interim");
+  item.dataset.open = String(entry.open);
+  if (text !== null) {
+    setText_inplace(text, entry.text);
   }
   const interimText = entry.interim === "" || entry.text === "" ? entry.interim : ` ${entry.interim}`;
-  if (interim !== null && interim.textContent !== interimText) {
-    interim.textContent = interimText;
+  if (interim !== null) {
+    setText_inplace(interim, interimText);
   }
 }
 

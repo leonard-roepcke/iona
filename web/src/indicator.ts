@@ -4,7 +4,9 @@ export type IndicatorState =
   | "listening"
   | "user-speaking"
   | "bot-speaking"
-  | "thinking";
+  | "thinking"
+  | "ended"
+  | "error";
 
 export type IndicatorEvent =
   | "connect-requested"
@@ -13,15 +15,21 @@ export type IndicatorEvent =
   | "user-stopped-speaking"
   | "bot-started-speaking"
   | "bot-stopped-speaking"
+  | "call-ended"
+  | "failed"
   | "disconnected";
 
+export type EndedBy = "user" | "agent";
+
 const LABELS: Record<IndicatorState, string> = {
-  idle: "Idle",
+  idle: "Ready when you are",
   connecting: "Connecting…",
   listening: "Listening",
   "user-speaking": "You are speaking",
   "bot-speaking": "Iona is speaking",
   thinking: "Thinking…",
+  ended: "Call ended",
+  error: "Something went wrong",
 };
 
 const CONVERSATION_TRANSITIONS: Partial<Record<IndicatorEvent, IndicatorState>> = {
@@ -32,15 +40,23 @@ const CONVERSATION_TRANSITIONS: Partial<Record<IndicatorEvent, IndicatorState>> 
   "bot-stopped-speaking": "listening",
 };
 
+const RESTING_STATES: ReadonlySet<IndicatorState> = new Set(["idle", "ended", "error"]);
+
 export function reduceIndicator(state: IndicatorState, event: IndicatorEvent): IndicatorState {
   if (event === "disconnected") {
     return "idle";
   }
-  if (event === "connect-requested") {
-    return state === "idle" ? "connecting" : state;
+  if (event === "failed") {
+    return "error";
   }
-  if (state === "idle") {
+  if (event === "connect-requested") {
+    return isResting(state) ? "connecting" : state;
+  }
+  if (isResting(state)) {
     return state;
+  }
+  if (event === "call-ended") {
+    return "ended";
   }
   if (state === "connecting" && event !== "ready") {
     return state;
@@ -51,10 +67,17 @@ export function reduceIndicator(state: IndicatorState, event: IndicatorEvent): I
   return CONVERSATION_TRANSITIONS[event] ?? state;
 }
 
-export function indicatorLabel(state: IndicatorState): string {
+export function indicatorLabel(state: IndicatorState, endedBy: EndedBy | null = null): string {
+  if (state === "ended" && endedBy === "agent") {
+    return "Iona ended the call";
+  }
   return LABELS[state];
 }
 
+export function isResting(state: IndicatorState): boolean {
+  return RESTING_STATES.has(state);
+}
+
 export function isConversationActive(state: IndicatorState): boolean {
-  return state !== "idle" && state !== "connecting";
+  return !isResting(state) && state !== "connecting";
 }

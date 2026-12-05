@@ -2,6 +2,11 @@ import type { ThemePreference } from "./storage";
 
 export type Theme = "light" | "dark";
 
+export const THEME_COLORS: Record<Theme, string> = {
+  dark: "#07090d",
+  light: "#f4f6fa",
+};
+
 export function resolveTheme(preference: ThemePreference, systemPrefersDark: boolean): Theme {
   if (preference === "system") {
     return systemPrefersDark ? "dark" : "light";
@@ -9,10 +14,9 @@ export function resolveTheme(preference: ThemePreference, systemPrefersDark: boo
   return preference;
 }
 
-export function toggledTheme(current: Theme): Theme {
-  return current === "dark" ? "light" : "dark";
-}
-
-export function themeToggleLabel(current: Theme): string {
-  return current === "dark" ? "Switch to light mode" : "Switch to dark mode";
+export function parseThemePreference(value: string): ThemePreference {
+  if (value === "light" || value === "dark") {
+    return value;
+  }
+  return "system";
 }
