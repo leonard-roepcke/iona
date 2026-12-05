@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="iona_background">#F6F6FB</color>
+    <color name="iona_surface">#FFFFFF</color>
+    <color name="iona_surface_muted">#F0F0F7</color>
+    <color name="iona_outline">#E2E2EC</color>
+    <color name="iona_text">#17171F</color>
+    <color name="iona_text_muted">#5D5D6E</color>
+    <color name="iona_primary">#6845FF</color>
+    <color name="iona_on_primary">#FFFFFF</color>
+    <color name="iona_primary_container">#ECE8FF</color>
+    <color name="iona_on_primary_container">#1F0F66</color>
+    <color name="iona_accent">#14A88C</color>
+    <color name="iona_error">#9B1C1C</color>
+    <color name="ic_launcher_background">#6845FF</color>
+</resources>

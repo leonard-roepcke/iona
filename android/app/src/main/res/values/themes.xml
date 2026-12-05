@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Iona" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/iona_primary</item>
+        <item name="colorOnPrimary">@color/iona_on_primary</item>
+        <item name="colorPrimaryContainer">@color/iona_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/iona_on_primary_container</item>
+        <item name="colorSecondary">@color/iona_accent</item>
+        <item name="colorError">@color/iona_error</item>
+        <item name="android:colorBackground">@color/iona_background</item>
+        <item name="colorSurface">@color/iona_background</item>
+        <item name="colorSurfaceContainer">@color/iona_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/iona_surface_muted</item>
+        <item name="colorOnSurface">@color/iona_text</item>
+        <item name="colorOnSurfaceVariant">@color/iona_text_muted</item>
+        <item name="colorOutline">@color/iona_outline</item>
+        <item name="android:windowBackground">@color/iona_background</item>
+    </style>
+</resources>

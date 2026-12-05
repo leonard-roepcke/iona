@@ -83,6 +83,10 @@ Click connect, allow microphone access, and start talking.
 
 Command line options: `uv run iona --host 127.0.0.1 --port 7860 --config path/to/config.toml`.
 
+## Android app
+
+A small native Android app (in [`android/`](android/)) wraps the web UI so you can talk to Iona from your phone. Share the server inside your tailnet with `tailscale serve --bg 7860`, install the APK from the [releases](https://github.com/leonard-roepcke/iona/releases) or the [Android workflow](https://github.com/leonard-roepcke/iona/actions/workflows/android.yml) artifacts, and enter the `https://<laptop>.<tailnet>.ts.net` URL on first start. Like the rest of the project, the app was built by AI. See [docs/android.md](docs/android.md) for setup and troubleshooting.
+
 ## Configuration
 
 Settings are read in this order (highest priority first):

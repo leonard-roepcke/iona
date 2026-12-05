@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Iona</string>
+    <string name="settings_title">Server settings</string>
+    <string name="action_reload">Reconnect</string>
+    <string name="action_settings">Server settings</string>
+    <string name="navigate_back">Back</string>
+
+    <string name="settings_heading">Connect to Iona</string>
+    <string name="settings_intro">Enter the address of your Iona server. With Tailscale, run <tt>tailscale serve --bg 7860</tt> on the laptop and use the https URL it prints.</string>
+    <string name="server_url_hint">Server URL</string>
+    <string name="server_url_helper">For example https://laptop.your-tailnet.ts.net</string>
+    <string name="save_button">Connect</string>
+    <string name="settings_footer">The address is stored only on this phone.</string>
+
+    <string name="url_error_empty">Enter the address of your Iona server.</string>
+    <string name="url_error_malformed">That does not look like a valid URL.</string>
+    <string name="url_error_scheme">The URL must start with https://.</string>
+    <string name="url_error_insecure">Use https://. Plain http:// is only allowed for localhost and the emulator host 10.0.2.2.</string>
+
+    <string name="loading_message">Connecting to Iona…</string>
+    <string name="error_title">Can\'t reach Iona</string>
+    <string name="error_question">Is the Iona server running and is Tailscale connected on this phone?</string>
+    <string name="error_detail">Tried %1$s (%2$s)</string>
+    <string name="retry_button">Try again</string>
+    <string name="change_server_button">Change server</string>
+
+    <string name="failure_unknown_host">The server name could not be resolved. Check that Tailscale is on and MagicDNS is enabled.</string>
+    <string name="failure_timeout">The server did not answer in time.</string>
+    <string name="failure_refused">The connection was refused. Start the server with <tt>uv run iona</tt> and check <tt>tailscale serve status</tt>.</string>
+    <string name="failure_tls">The secure connection failed. Make sure HTTPS is enabled for your tailnet.</string>
+    <string name="failure_not_iona">Something answered, but it is not the Iona web UI. Check the URL and that the web UI is built (<tt>cd web &amp;&amp; npm run build</tt>).</string>
+    <string name="failure_other">The connection failed.</string>
+
+    <string name="mic_denied">Iona needs the microphone to hear you.</string>
+    <string name="open_app_settings">Settings</string>
+    <string name="no_browser">No app found to open this link.</string>
+</resources>
