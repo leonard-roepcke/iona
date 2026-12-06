@@ -34,7 +34,7 @@ flowchart LR
 
 1. `transport.input()` emits audio frames from the browser.
 2. The STT service transcribes speech into transcription frames.
-3. The user aggregator (with Silero VAD) detects when the user starts and stops speaking, collects the transcription and adds a user message to the shared `LLMContext`, then triggers the LLM.
+3. The user aggregator (with Silero VAD and the turn detection chosen in `[listening]`) detects when the user starts and stops speaking, collects the transcription and adds a user message to the shared `LLMContext`, then triggers the LLM.
 4. The LLM streams text tokens. If it requests a function call, the registered tool handler runs and the result is fed back into the context.
 5. The TTS service turns text into audio frames. Text without anything to say (only punctuation, emoji or markdown markers) is dropped before synthesis, so it never opens a TTS context that ends without audio.
 6. `transport.output()` sends the audio to the browser.
@@ -42,7 +42,7 @@ flowchart LR
 
 `PipelineWorker` enables RTVI automatically, so the browser receives user and bot transcripts as RTVI events over the WebRTC data channel.
 
-On connect, if `agent.greet_on_connect` is true, the bot queues a `TTSSpeakFrame` with the fixed `agent.greeting` (`build_greeting`, default "Iona online."), so Iona speaks first instantly without an LLM call. If you talk over it, the greeting is simply dropped. On a client disconnect, the worker is cancelled.
+On connect, if `agent.greet_on_connect` is true, the bot queues a `TTSSpeakFrame` with the fixed `agent.greeting` (`build_greeting`, default "Iona is online."), so Iona speaks first instantly without an LLM call. If you talk over it, the greeting is simply dropped. On a client disconnect, the worker is cancelled.
 
 ## Ending the call from the server
 

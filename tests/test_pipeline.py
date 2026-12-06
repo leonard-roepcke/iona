@@ -1,6 +1,7 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from pipecat.frames.frames import (
     EndFrame,
     FunctionCallFromLLM,
@@ -21,10 +22,21 @@ from pipecat.processors.frame_processor import FrameProcessor
 from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 from pipecat.services.llm_service import LLMService
 from pipecat.tests.utils import SleepFrame, run_test
+from pipecat.turns.user_stop import (
+    SpeechTimeoutUserTurnStopStrategy,
+    TurnAnalyzerUserTurnStopStrategy,
+)
 from pipecat.utils.time import time_now_iso8601
 
-from iona.config import load_settings
-from iona.pipeline import build_context, build_processors, build_worker
+from iona.config import ListeningSettings, load_settings
+from iona.pipeline import (
+    build_context,
+    build_processors,
+    build_turn_strategies,
+    build_worker,
+    create_vad_analyzer,
+    silence_after_speech_stop,
+)
 from iona.tools import build_tools, register_tools_inplace
 
 USER_TEXT = "What time is it?"
@@ -221,3 +233,62 @@ async def test_end_call_ends_pipeline_after_farewell_is_spoken():
     assert down[message_at].data == {"type": "call-ended", "reason": "agent"}
     assert down[end_at].reason == "agent"
     assert len(llm.seen_messages) == 1
+
+
+def test_vad_params_follow_listening_settings():
+    listening = ListeningSettings(
+        speech_confidence=0.5, speech_start_secs=0.1, speech_stop_secs=0.3, min_volume=0.4
+    )
+    params = create_vad_analyzer(listening).params
+    assert params.confidence == 0.5
+    assert params.start_secs == 0.1
+    assert params.stop_secs == 0.3
+    assert params.min_volume == 0.4
+
+
+def test_smart_turn_detection_uses_max_pause():
+    strategies = build_turn_strategies(ListeningSettings(max_pause_secs=1.5))
+    (stop,) = strategies.stop
+    assert isinstance(stop, TurnAnalyzerUserTurnStopStrategy)
+    assert stop._turn_analyzer.params.stop_secs == 1.5
+
+
+def test_silence_turn_detection_waits_end_of_speech_in_total():
+    listening = ListeningSettings(
+        turn_detection="silence", end_of_speech_secs=0.5, speech_stop_secs=0.2
+    )
+    (stop,) = build_turn_strategies(listening).stop
+    assert isinstance(stop, SpeechTimeoutUserTurnStopStrategy)
+    assert stop._user_speech_timeout == pytest.approx(0.3)
+
+
+def test_silence_wait_never_negative():
+    listening = ListeningSettings(end_of_speech_secs=0.1, speech_stop_secs=0.2)
+    assert silence_after_speech_stop(listening) == 0.0
+
+
+def test_interruptions_can_be_disabled():
+    for allowed in (True, False):
+        strategies = build_turn_strategies(ListeningSettings(allow_interruptions=allowed))
+        assert [start._enable_interruptions for start in strategies.start] == [allowed, allowed]
+
+
+def test_build_processors_uses_listening_settings():
+    stages = {
+        name: PassThrough() for name in ("transport_input", "transport_output", "stt", "llm", "tts")
+    }
+    processors = build_processors(
+        **stages,
+        context=build_context(load_settings(), []),
+        listening=ListeningSettings(speech_stop_secs=0.4),
+    )
+    user_aggregator = processors[2]
+    assert user_aggregator._params.vad_analyzer.params.stop_secs == 0.4
+
+
+def test_worker_idle_timeout_from_settings():
+    pipeline = Pipeline([PassThrough()])
+    worker = build_worker(pipeline, load_settings(listening={"idle_timeout_secs": 42}))
+    assert worker._idle_timeout_secs == 42
+    disabled = build_worker(pipeline, load_settings(listening={"idle_timeout_secs": 0}))
+    assert disabled._idle_timeout_secs is None

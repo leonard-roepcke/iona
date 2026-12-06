@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import AliasChoices, BaseModel, Field, SecretStr
 from pydantic_settings import (
@@ -85,9 +85,24 @@ class TtsSettings(BaseModel):
 
 class AgentSettings(BaseModel):
     name: str = "Iona"
-    system_prompt: str | None = None
+    user_name: str = "Leonard"
     greet_on_connect: bool = True
-    greeting: str = "{name} online."
+    greeting: str = "{name} is online."
+    farewell: str = "Goodbye, {user}."
+    extra_instructions: str | None = None
+    system_prompt: str | None = None
+
+
+class ListeningSettings(BaseModel):
+    turn_detection: Literal["smart", "silence"] = "smart"
+    end_of_speech_secs: float = Field(default=0.8, ge=0)
+    max_pause_secs: float = Field(default=3.0, gt=0)
+    allow_interruptions: bool = True
+    idle_timeout_secs: float = Field(default=600.0, ge=0)
+    speech_confidence: float = Field(default=0.7, ge=0, le=1)
+    speech_start_secs: float = Field(default=0.2, ge=0)
+    speech_stop_secs: float = Field(default=0.2, ge=0)
+    min_volume: float = Field(default=0.6, ge=0, le=1)
 
 
 class ToolSettings(BaseModel):
@@ -115,6 +130,7 @@ class Settings(BaseSettings):
     llm: LlmSettings = Field(default_factory=LlmSettings)
     tts: TtsSettings = Field(default_factory=TtsSettings)
     agent: AgentSettings = Field(default_factory=AgentSettings)
+    listening: ListeningSettings = Field(default_factory=ListeningSettings)
     tools: ToolSettings = Field(default_factory=ToolSettings)
     anthropic_api_key: SecretStr | None = Field(
         default=None,

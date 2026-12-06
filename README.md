@@ -116,7 +116,8 @@ Settings are read in this order (highest priority first):
 | `[stt]` | `whisper` | `model = "base.en"`, `device = "auto"`, `language = "en"` |
 | `[llm]` | `anthropic` | `model = "claude-haiku-5-5"`, `base_url`, `temperature` (unset), `max_tokens = 300` |
 | `[tts]` | `piper` (or `kokoro`) | `voice = "en_GB-southern_english_female-low"`, `speaker`, `speed = 1.0`, `models_dir = "models/piper"`, `kokoro_model`, `kokoro_voices`, `presets` (voices selectable in the app) |
-| `[agent]` | | `name = "Iona"`, `system_prompt`, `greet_on_connect = true`, `greeting = "{name} online."` |
+| `[agent]` | | `name = "Iona"`, `user_name = "Leonard"`, `greet_on_connect = true`, `greeting = "{name} is online."`, `farewell = "Goodbye, {user}."`, `extra_instructions`, `system_prompt` |
+| `[listening]` | | `turn_detection = "smart"`, `end_of_speech_secs = 0.8`, `max_pause_secs = 3.0`, `allow_interruptions = true`, `idle_timeout_secs = 600`, voice detection tuning |
 | `[tools]` | | `enabled = ["get_time", "list_devices", "set_device_power", "end_call"]`, `smart_home_provider = "fake"` |
 | `[server]` | | `host = "127.0.0.1"`, `port = 7860`, `cors_origins`, `web_dir = "web/dist"` |
 

@@ -47,7 +47,11 @@ def build_tools(
 ) -> list[Tool]:
     provider = resolve_smart_home(settings, smart_home)
     smart_home_tools = make_smart_home_tools(provider) if provider is not None else []
-    available = [make_time_tool(clock or local_now), *smart_home_tools, make_end_call_tool()]
+    available = [
+        make_time_tool(clock or local_now),
+        *smart_home_tools,
+        make_end_call_tool(settings.agent),
+    ]
     enabled = set(settings.tools.enabled)
     return [tool for tool in available if tool.name in enabled]
 

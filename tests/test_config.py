@@ -1,6 +1,12 @@
-from pydantic import SecretStr
+import tomllib
+from pathlib import Path
+
+import pytest
+from pydantic import SecretStr, ValidationError
 
 from iona.config import Settings, load_settings
+
+REPO_CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
 
 TOML_CONTENT = """
 [server]
@@ -44,6 +50,19 @@ def test_defaults():
     assert settings.agent.name == "Iona"
     assert settings.agent.system_prompt is None
     assert settings.agent.greet_on_connect is True
+    assert settings.agent.user_name == "Leonard"
+    assert settings.agent.greeting == "{name} is online."
+    assert settings.agent.farewell == "Goodbye, {user}."
+    assert settings.agent.extra_instructions is None
+    assert settings.listening.turn_detection == "smart"
+    assert settings.listening.end_of_speech_secs == 0.8
+    assert settings.listening.max_pause_secs == 3.0
+    assert settings.listening.allow_interruptions is True
+    assert settings.listening.idle_timeout_secs == 600.0
+    assert settings.listening.speech_confidence == 0.7
+    assert settings.listening.speech_start_secs == 0.2
+    assert settings.listening.speech_stop_secs == 0.2
+    assert settings.listening.min_volume == 0.6
     assert settings.tools.enabled == ["get_time", "list_devices", "set_device_power", "end_call"]
     assert settings.tools.smart_home_provider == "fake"
     assert settings.anthropic_api_key is None
@@ -117,6 +136,41 @@ def test_prefixed_key_alias(monkeypatch):
     monkeypatch.setenv("IONA_OPENAI_API_KEY", "sk-openai-secret")
     settings = load_settings()
     assert settings.openai_api_key.get_secret_value() == "sk-openai-secret"
+
+
+def test_repo_config_toml_matches_defaults():
+    assert REPO_CONFIG.exists()
+    assert load_settings(REPO_CONFIG).model_dump() == Settings().model_dump()
+
+
+def test_repo_config_toml_sets_every_option():
+    parsed = tomllib.loads(REPO_CONFIG.read_text())
+    optional_unset = {
+        ("agent", "extra_instructions"),
+        ("agent", "system_prompt"),
+        ("llm", "base_url"),
+        ("llm", "temperature"),
+        ("tts", "speaker"),
+    }
+    for section, model in Settings.model_fields.items():
+        if model.annotation is None or not hasattr(model.annotation, "model_fields"):
+            continue
+        for key in model.annotation.model_fields:
+            if (section, key) not in optional_unset:
+                assert key in parsed[section], f"{section}.{key}"
+
+
+def test_listening_env_override(monkeypatch):
+    monkeypatch.setenv("IONA_LISTENING__TURN_DETECTION", "silence")
+    monkeypatch.setenv("IONA_LISTENING__END_OF_SPEECH_SECS", "0.5")
+    settings = load_settings()
+    assert settings.listening.turn_detection == "silence"
+    assert settings.listening.end_of_speech_secs == 0.5
+
+
+def test_invalid_turn_detection_is_rejected():
+    with pytest.raises(ValidationError):
+        load_settings(listening={"turn_detection": "telepathy"})
 
 
 def test_dotenv_file_is_read(isolated_env):

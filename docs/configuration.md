@@ -20,24 +20,37 @@ List values are given as JSON in environment variables:
 IONA_TOOLS__ENABLED='["get_time"]'
 ```
 
-## Server
+## Agent
 
 | TOML key | Env var | Default | Description |
 | --- | --- | --- | --- |
-| `server.host` | `IONA_SERVER__HOST` | `"127.0.0.1"` | Bind address. Keep it local, see [SECURITY.md](../SECURITY.md). |
-| `server.port` | `IONA_SERVER__PORT` | `7860` | HTTP port. |
-| `server.cors_origins` | `IONA_SERVER__CORS_ORIGINS` | `["https://leonard-roepcke.github.io", "http://localhost:7860", "http://127.0.0.1:7860", "http://localhost:5173", "http://127.0.0.1:5173"]` | Origins allowed to call the API. |
-| `server.web_dir` | `IONA_SERVER__WEB_DIR` | `"web/dist"` | Built web UI served at `/` if `index.html` exists. |
+| `agent.name` | `IONA_AGENT__NAME` | `"Iona"` | Name the assistant uses for itself. |
+| `agent.user_name` | `IONA_AGENT__USER_NAME` | `"Leonard"` | Your name. Used in the built-in prompt, the default farewell and the `end_call` tool description. |
+| `agent.greet_on_connect` | `IONA_AGENT__GREET_ON_CONNECT` | `true` | Iona greets you when you connect. |
+| `agent.greeting` | `IONA_AGENT__GREETING` | `"{name} is online."` | Fixed greeting spoken on connect, without an LLM call. `{name}` is replaced by `agent.name`, `{user}` by `agent.user_name`. |
+| `agent.farewell` | `IONA_AGENT__FAREWELL` | `"Goodbye, {user}."` | Example goodbye in the prompt, and the one spoken when `end_call` is called without a farewell. Same placeholders as `greeting`. |
+| `agent.extra_instructions` | `IONA_AGENT__EXTRA_INSTRUCTIONS` | none | Text appended to the system prompt (built-in or custom), separated by a blank line. The easy way to add your own rules. |
+| `agent.system_prompt` | `IONA_AGENT__SYSTEM_PROMPT` | none | Replaces the built-in `DEFAULT_SYSTEM_PROMPT` (direct, concise, spoken-friendly, knows when to use `end_call`), which otherwise gets `name`, `user_name` and `farewell` filled in. A custom prompt should tell the model when to call `end_call` if that tool is enabled. |
 
-## Speech-to-text
+## Listening
+
+When Iona decides that you have finished speaking, and when she hangs up on silence.
 
 | TOML key | Env var | Default | Description |
 | --- | --- | --- | --- |
-| `stt.provider` | `IONA_STT__PROVIDER` | `"whisper"` | STT provider name. |
-| `stt.model` | `IONA_STT__MODEL` | `"base.en"` | Whisper model, e.g. `tiny.en`, `base.en`, `small.en`, `medium.en`. |
-| `stt.device` | `IONA_STT__DEVICE` | `"auto"` | `auto`, `cpu` or `cuda`. |
-| `stt.compute_type` | `IONA_STT__COMPUTE_TYPE` | `"int8"` | faster-whisper compute type. `int8` is fastest on CPU; use `float16` on a GPU. |
-| `stt.language` | `IONA_STT__LANGUAGE` | `"en"` | Spoken language. |
+| `listening.turn_detection` | `IONA_LISTENING__TURN_DETECTION` | `"smart"` | `smart`: the local Smart Turn v3 model judges from your voice whether your sentence is finished. `silence`: a fixed silence timeout. |
+| `listening.end_of_speech_secs` | `IONA_LISTENING__END_OF_SPEECH_SECS` | `0.8` | `silence` mode: total seconds of silence before Iona answers. Lower is snappier but may cut you off mid-thought. Never shorter than `speech_stop_secs`. |
+| `listening.max_pause_secs` | `IONA_LISTENING__MAX_PAUSE_SECS` | `3.0` | `smart` mode: longest silence Iona waits while the model thinks you are not done yet. |
+| `listening.allow_interruptions` | `IONA_LISTENING__ALLOW_INTERRUPTIONS` | `true` | Talking while Iona speaks stops her. |
+| `listening.idle_timeout_secs` | `IONA_LISTENING__IDLE_TIMEOUT_SECS` | `600.0` | Hang up after this many seconds without activity. `0` disables it. |
+| `listening.speech_confidence` | `IONA_LISTENING__SPEECH_CONFIDENCE` | `0.7` | Silero VAD confidence (0 to 1) needed to count a sound as speech. |
+| `listening.speech_start_secs` | `IONA_LISTENING__SPEECH_START_SECS` | `0.2` | Seconds of speech before you count as speaking (and can interrupt). |
+| `listening.speech_stop_secs` | `IONA_LISTENING__SPEECH_STOP_SECS` | `0.2` | Seconds of quiet before the VAD reports a pause. Both modes wait at least this long. Pipecat logs a warning when it differs from 0.2. |
+| `listening.min_volume` | `IONA_LISTENING__MIN_VOLUME` | `0.6` | Minimum loudness (0 to 1) for speech. Raise it in noisy rooms. |
+
+How it maps to Pipecat: the four `speech_*`/`min_volume` keys are the `VADParams` of `SileroVADAnalyzer`. In `smart` mode the stop strategy is `TurnAnalyzerUserTurnStopStrategy` with `LocalSmartTurnAnalyzerV3(params=SmartTurnParams(stop_secs=max_pause_secs))`; a finished sentence is answered right after the VAD pause and one model run. In `silence` mode it is `SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=end_of_speech_secs - speech_stop_secs)`. `allow_interruptions` sets `enable_interruptions` on both start strategies; `idle_timeout_secs` is the `PipelineWorker` idle timeout.
+
+Response feels slow? Try `turn_detection = "silence"` with `end_of_speech_secs = 0.5`.
 
 ## Language model
 
@@ -91,14 +104,15 @@ voice = "en_GB-vctk-medium"
 speaker = "p250"
 ```
 
-## Agent
+## Speech-to-text
 
 | TOML key | Env var | Default | Description |
 | --- | --- | --- | --- |
-| `agent.name` | `IONA_AGENT__NAME` | `"Iona"` | Name the assistant uses for itself. |
-| `agent.system_prompt` | `IONA_AGENT__SYSTEM_PROMPT` | none | Custom system prompt. If unset, the built-in `DEFAULT_SYSTEM_PROMPT` (direct, concise assistant for Leonard, spoken-friendly, knows when to use `end_call`) is used with `agent.name` filled in. A custom prompt should tell the model when to call `end_call` if that tool is enabled. |
-| `agent.greet_on_connect` | `IONA_AGENT__GREET_ON_CONNECT` | `true` | Iona greets you when you connect. |
-| `agent.greeting` | `IONA_AGENT__GREETING` | `"{name} online."` | Fixed greeting spoken on connect, without an LLM call. `{name}` is replaced by `agent.name`. |
+| `stt.provider` | `IONA_STT__PROVIDER` | `"whisper"` | STT provider name. |
+| `stt.model` | `IONA_STT__MODEL` | `"base.en"` | Whisper model, e.g. `tiny.en`, `base.en`, `small.en`, `medium.en`. |
+| `stt.device` | `IONA_STT__DEVICE` | `"auto"` | `auto`, `cpu` or `cuda`. |
+| `stt.compute_type` | `IONA_STT__COMPUTE_TYPE` | `"int8"` | faster-whisper compute type. `int8` is fastest on CPU; use `float16` on a GPU. |
+| `stt.language` | `IONA_STT__LANGUAGE` | `"en"` | Spoken language. |
 
 ## Tools
 
@@ -106,6 +120,15 @@ speaker = "p250"
 | --- | --- | --- | --- |
 | `tools.enabled` | `IONA_TOOLS__ENABLED` | `["get_time", "list_devices", "set_device_power", "end_call"]` | Tools offered to the LLM. Use `[]` to disable all. Remove `end_call` if Iona should never hang up by herself. |
 | `tools.smart_home_provider` | `IONA_TOOLS__SMART_HOME_PROVIDER` | `"fake"` | `fake` (in-memory demo devices) or `none`. |
+
+## Server
+
+| TOML key | Env var | Default | Description |
+| --- | --- | --- | --- |
+| `server.host` | `IONA_SERVER__HOST` | `"127.0.0.1"` | Bind address. Keep it local, see [SECURITY.md](../SECURITY.md). |
+| `server.port` | `IONA_SERVER__PORT` | `7860` | HTTP port. |
+| `server.cors_origins` | `IONA_SERVER__CORS_ORIGINS` | `["https://leonard-roepcke.github.io", "http://localhost:7860", "http://127.0.0.1:7860", "http://localhost:5173", "http://127.0.0.1:5173"]` | Origins allowed to call the API. |
+| `server.web_dir` | `IONA_SERVER__WEB_DIR` | `"web/dist"` | Built web UI served at `/` if `index.html` exists. |
 
 ## Secrets
 
@@ -118,31 +141,21 @@ Secrets are top-level settings and accept both a plain and a prefixed env var na
 
 ## Example `config.toml`
 
-```toml
-[server]
-host = "127.0.0.1"
-port = 7860
+The repository's `config.toml` lists every option with its default and a short explanation; a test keeps it equal to the defaults in code. A personal config only needs what differs:
 
-[stt]
-model = "base.en"
+```toml
+[agent]
+user_name = "Sam"
+greeting = "Hi {user}, {name} here."
+extra_instructions = "Answer in British English."
+
+[listening]
+turn_detection = "silence"
+end_of_speech_secs = 0.6
 
 [llm]
 provider = "ollama"
 model = "llama3.2"
-temperature = 0.6
-
-[tts]
-voice = "en_GB-southern_english_female-low"
-speed = 1.0
-
-[agent]
-name = "Iona"
-greet_on_connect = true
-greeting = "{name} online."
-
-[tools]
-enabled = ["get_time", "list_devices", "set_device_power", "end_call"]
-smart_home_provider = "fake"
 ```
 
 ## Example `.env`

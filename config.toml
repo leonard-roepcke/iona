@@ -1,60 +1,106 @@
-# Iona configuration. All values below are the built-in defaults.
-# Precedence: CLI flags > environment variables (IONA_*, nested with __, e.g. IONA_LLM__MODEL)
-# > .env file > this file > defaults. Point IONA_CONFIG at another file to use it instead.
-# Secrets (API keys) never belong here; put them in .env (see .env.example).
+# Iona configuration
+#
+# Every value below is the built-in default, so you only need to change what you want.
+# Delete a line (or put # in front) to fall back to the default.
+#
+# Other places that can set the same options, strongest first:
+#   command line flags > environment variables > .env file > this file > defaults
+# Environment variables use IONA_ and __ between levels, e.g. IONA_AGENT__USER_NAME=Sam.
+# Set IONA_CONFIG (or --config) to use another file instead of this one.
+# API keys never belong here; put them in .env (see .env.example).
 
-[server]
-host = "127.0.0.1"
-port = 7860
-cors_origins = [
-    "https://leonard-roepcke.github.io",
-    "http://localhost:7860",
-    "http://127.0.0.1:7860",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
-# Built web UI served at / when it exists (cd web && npm ci && npm run build).
-web_dir = "web/dist"
 
-[stt]
-# Providers: whisper (local faster-whisper)
-provider = "whisper"
-# e.g. tiny.en, base.en, small.en, medium.en, large-v3
-model = "base.en"
-# auto, cpu or cuda
-device = "auto"
-# default, int8, float16, ...
-compute_type = "int8"
-language = "en"
+# ---------------------------------------------------------------------------
+# Personality: who Iona is and who she talks to
+# ---------------------------------------------------------------------------
+[agent]
+# The assistant's name, used in the prompt and in the greeting.
+name = "Iona"
+# Your name. Iona addresses you with it and says goodbye with it.
+user_name = "Leonard"
 
+# Say something as soon as you connect.
+greet_on_connect = true
+# What Iona says on connect. {name} = assistant name, {user} = your name.
+greeting = "{name} is online."
+# Default goodbye when Iona ends the call. Same placeholders as the greeting.
+farewell = "Goodbye, {user}."
+
+# Extra rules added to the end of the prompt, e.g. "Always answer in British English."
+# extra_instructions = "Keep it extra short in the morning."
+# Replace the whole built-in prompt (rarely needed). If you keep the end_call tool,
+# tell the model when to use it.
+# system_prompt = "You are Iona, ..."
+
+
+# ---------------------------------------------------------------------------
+# Listening: when Iona thinks you have finished speaking
+# ---------------------------------------------------------------------------
+[listening]
+# How Iona decides that your turn is over:
+#   "smart"   a small local model hears whether your sentence sounds finished.
+#             Fast for clear sentences, patient when you pause mid-thought.
+#   "silence" Iona simply waits for end_of_speech_secs of silence.
+turn_detection = "smart"
+# "silence" mode: seconds of silence before Iona answers. Lower = snappier,
+# but she may cut you off when you pause to think.
+end_of_speech_secs = 0.8
+# "smart" mode: the longest Iona waits when the model thinks you are not done yet.
+max_pause_secs = 3.0
+
+# Let you interrupt Iona by talking while she speaks.
+allow_interruptions = true
+# Hang up after this many seconds without any activity. 0 = never.
+idle_timeout_secs = 600.0
+
+# Voice detection fine-tuning (rarely needed).
+# How sure the detector must be that a sound is speech (0 to 1).
+speech_confidence = 0.7
+# Seconds of speech before it counts as you starting to talk.
+speech_start_secs = 0.2
+# Seconds of quiet before your speech counts as paused. Both modes wait at least this long.
+speech_stop_secs = 0.2
+# Minimum loudness for speech (0 to 1). Raise it in noisy rooms.
+min_volume = 0.6
+
+
+# ---------------------------------------------------------------------------
+# Brain: the language model that writes the answers
+# ---------------------------------------------------------------------------
 [llm]
-# Providers: anthropic (needs ANTHROPIC_API_KEY), ollama (local), openai (any OpenAI-compatible API)
+# anthropic (needs ANTHROPIC_API_KEY), ollama (local) or openai (any OpenAI-compatible API)
 provider = "anthropic"
 # With provider = "ollama" and this default model, llama3.2 is used instead.
 model = "claude-haiku-5-5"
-# Optional endpoint for ollama/openai, e.g. "http://localhost:11434/v1"
-# base_url = "http://localhost:11434/v1"
-# Unset by default: newer Claude models reject it. Set it for ollama/openai if wanted.
-# temperature = 0.7
+# Longest answer in tokens. Short answers suit voice.
 max_tokens = 300
+# Endpoint for ollama/openai.
+# base_url = "http://localhost:11434/v1"
+# Creativity. Leave unset for Claude: newer models reject it.
+# temperature = 0.7
 
+
+# ---------------------------------------------------------------------------
+# Voice: how Iona sounds
+# ---------------------------------------------------------------------------
 [tts]
-# Providers: piper (local, fast on CPU), kokoro (local, more natural, needs a fast CPU or GPU)
+# piper (local, fast on any CPU) or kokoro (local, more natural, needs a fast CPU or GPU)
 provider = "piper"
 # Piper voice name, or a Kokoro voice ID such as bm_george, bm_lewis or bm_fable.
 voice = "en_GB-southern_english_female-low"
-# Piper multi-speaker voices only: speaker name or index, e.g. "obadiah" for en_GB-semaine-medium.
+# Multi-speaker Piper voices only: speaker name or index.
 # speaker = "obadiah"
 # Speaking rate; above 1 is faster.
 speed = 1.0
-# Piper voice models are stored here (scripts/download_models.sh, or downloaded on first use).
+# Where voice models are stored (downloaded on first use or by scripts/download_models.sh).
 models_dir = "models/piper"
 # Kokoro model files (WITH_KOKORO=1 scripts/download_models.sh).
 kokoro_model = "models/kokoro/kokoro-v1.0.onnx"
 kokoro_voices = "models/kokoro/voices-v1.0.bin"
+# Run Piper on the GPU.
 use_cuda = false
 
-# Voices selectable in the app (Settings > Voice). The voice above is the default.
+# Voices you can pick in the app (Settings > Voice). The voice above is the default.
 [[tts.presets]]
 id = "southern"
 label = "Southern English (female)"
@@ -68,15 +114,46 @@ provider = "piper"
 voice = "en_GB-vctk-medium"
 speaker = "p250"
 
-[agent]
-name = "Iona"
-# Leave unset to use the built-in spoken-friendly prompt.
-# system_prompt = "You are Iona, ..."
-greet_on_connect = true
-# Spoken as-is when you connect; {name} is replaced by the agent name.
-greeting = "{name} is online."
 
+# ---------------------------------------------------------------------------
+# Hearing: speech-to-text
+# ---------------------------------------------------------------------------
+[stt]
+# whisper (local faster-whisper)
+provider = "whisper"
+# Bigger is more accurate but slower: tiny.en, base.en, small.en, medium.en, large-v3
+model = "base.en"
+# auto, cpu or cuda
+device = "auto"
+# int8 is fastest on CPU; use float16 on a GPU.
+compute_type = "int8"
+language = "en"
+
+
+# ---------------------------------------------------------------------------
+# Tools: what Iona can do
+# ---------------------------------------------------------------------------
 [tools]
+# Remove end_call if Iona should never hang up by herself. [] disables all tools.
 enabled = ["get_time", "list_devices", "set_device_power", "end_call"]
 # fake (in-memory demo devices) or none
 smart_home_provider = "fake"
+
+
+# ---------------------------------------------------------------------------
+# Server: network settings
+# ---------------------------------------------------------------------------
+[server]
+# Keep 127.0.0.1 unless you know what you are doing (see SECURITY.md).
+host = "127.0.0.1"
+port = 7860
+# Web pages allowed to talk to Iona.
+cors_origins = [
+    "https://leonard-roepcke.github.io",
+    "http://localhost:7860",
+    "http://127.0.0.1:7860",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+# Built web UI served at / when it exists (cd web && npm ci && npm run build).
+web_dir = "web/dist"

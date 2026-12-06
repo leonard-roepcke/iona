@@ -58,6 +58,7 @@ async def run_bot(connection: SmallWebRTCConnection, settings: Settings) -> None
         llm=llm,
         tts=create_tts(settings),
         context=context,
+        listening=settings.listening,
     )
     worker = build_worker(Pipeline(processors), settings)
     runner = WorkerRunner(handle_sigint=False)

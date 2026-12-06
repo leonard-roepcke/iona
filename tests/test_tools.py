@@ -327,6 +327,16 @@ async def test_end_call_without_farewell_uses_default():
     assert result.frames_before[0].text == "Goodbye, Leonard."
 
 
+async def test_end_call_uses_configured_user_and_farewell():
+    settings = load_settings(agent={"user_name": "Sam", "farewell": "Bye, {user}."})
+    tool = next(tool for tool in build_tools(settings) if tool.name == "end_call")
+    assert "when Sam says goodbye" in tool.description
+    assert "Leonard" not in tool.description
+    assert "Bye, Sam." in tool.properties["farewell"]["description"]
+    result = await tool.handler({})
+    assert result.frames_before[0].text == "Bye, Sam."
+
+
 def test_end_call_can_be_disabled():
     settings = load_settings(tools={"enabled": ["get_time"]})
     assert "end_call" not in [tool.name for tool in build_tools(settings)]
