@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from iona.config import Settings
 from iona.providers.registry import ProviderRegistry
 from iona.tools.base import (
@@ -40,16 +42,36 @@ def resolve_smart_home(
     return SMART_HOME_PROVIDERS.create(settings.tools.smart_home_provider, settings)
 
 
-def build_tools(
+def select_tools(available: Sequence[Tool], names: Sequence[str]) -> list[Tool]:
+    wanted = set(names)
+    return [tool for tool in available if tool.name in wanted]
+
+
+def build_worker_toolbox(
     settings: Settings,
     clock: Clock | None = None,
     smart_home: SmartHomeProvider | None = None,
 ) -> list[Tool]:
     provider = resolve_smart_home(settings, smart_home)
     smart_home_tools = make_smart_home_tools(provider) if provider is not None else []
-    available = [make_time_tool(clock or local_now), *smart_home_tools, make_end_call_tool()]
-    enabled = set(settings.tools.enabled)
-    return [tool for tool in available if tool.name in enabled]
+    return [make_time_tool(clock or local_now), *smart_home_tools]
+
+
+def build_tools(
+    settings: Settings,
+    clock: Clock | None = None,
+    smart_home: SmartHomeProvider | None = None,
+) -> list[Tool]:
+    available = [*build_worker_toolbox(settings, clock, smart_home), make_end_call_tool()]
+    return select_tools(available, settings.tools.enabled)
+
+
+def build_worker_tools(
+    settings: Settings,
+    clock: Clock | None = None,
+    smart_home: SmartHomeProvider | None = None,
+) -> list[Tool]:
+    return select_tools(build_worker_toolbox(settings, clock, smart_home), settings.worker.tools)
 
 
 __all__ = [
@@ -61,6 +83,9 @@ __all__ = [
     "Tool",
     "ToolResult",
     "build_tools",
+    "build_worker_tools",
+    "resolve_smart_home",
+    "select_tools",
     "execute_tool",
     "make_end_call_tool",
     "make_pipecat_handler",

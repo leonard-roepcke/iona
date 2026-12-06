@@ -44,7 +44,11 @@ def test_defaults():
     assert settings.agent.name == "Iona"
     assert settings.agent.system_prompt is None
     assert settings.agent.greet_on_connect is True
-    assert settings.tools.enabled == ["get_time", "list_devices", "set_device_power", "end_call"]
+    assert settings.tools.enabled == ["get_time", "end_call"]
+    assert settings.worker.tools == ["get_time", "list_devices", "set_device_power"]
+    assert settings.worker.enabled is True
+    assert settings.worker.announce_results is False
+    assert settings.worker.model == "claude-sonnet-5-5"
     assert settings.tools.smart_home_provider == "fake"
     assert settings.anthropic_api_key is None
     assert settings.openai_api_key is None

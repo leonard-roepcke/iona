@@ -5,6 +5,7 @@ from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker, ProcessorUnusablePolicy
 from pipecat.processors.aggregators.llm_context import NOT_GIVEN, LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
+    LLMAssistantAggregator,
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
@@ -64,9 +65,22 @@ def build_processors(
     ]
 
 
+def find_assistant_aggregator(processors: Sequence[Any]) -> LLMAssistantAggregator:
+    return next(
+        processor for processor in processors if isinstance(processor, LLMAssistantAggregator)
+    )
+
+
+def tools_schema_or_not_given(tools: Sequence[Tool]) -> Any:
+    return to_tools_schema(tools) if tools else NOT_GIVEN
+
+
 def build_context(settings: Settings, tools: Sequence[Tool]) -> LLMContext:
-    tools_schema = to_tools_schema(tools) if tools else NOT_GIVEN
-    return LLMContext(messages=[], tools=tools_schema)
+    return LLMContext(messages=[], tools=tools_schema_or_not_given(tools))
+
+
+def set_context_tools_inplace(context: LLMContext, tools: Sequence[Tool]) -> None:
+    context.set_tools(tools_schema_or_not_given(tools))
 
 
 def build_worker(pipeline: Pipeline, settings: Settings) -> PipelineWorker:

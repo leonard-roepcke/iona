@@ -91,10 +91,24 @@ class AgentSettings(BaseModel):
 
 
 class ToolSettings(BaseModel):
-    enabled: list[str] = Field(
-        default_factory=lambda: ["get_time", "list_devices", "set_device_power", "end_call"]
-    )
+    enabled: list[str] = Field(default_factory=lambda: ["get_time", "end_call"])
     smart_home_provider: str = "fake"
+
+
+class WorkerSettings(BaseModel):
+    enabled: bool = True
+    provider: str = "anthropic"
+    model: str = "claude-sonnet-5-5"
+    max_tokens: int = Field(default=8000, gt=0)
+    max_iterations: int = Field(default=8, gt=0)
+    timeout_secs: float = Field(default=120.0, gt=0)
+    web_search: bool = True
+    web_search_max_uses: int = Field(default=5, gt=0)
+    tools: list[str] = Field(
+        default_factory=lambda: ["get_time", "list_devices", "set_device_power"]
+    )
+    announce_results: bool = False
+    system_prompt: str | None = None
 
 
 def default_config_path() -> Path:
@@ -116,6 +130,7 @@ class Settings(BaseSettings):
     tts: TtsSettings = Field(default_factory=TtsSettings)
     agent: AgentSettings = Field(default_factory=AgentSettings)
     tools: ToolSettings = Field(default_factory=ToolSettings)
+    worker: WorkerSettings = Field(default_factory=WorkerSettings)
     anthropic_api_key: SecretStr | None = Field(
         default=None,
         validation_alias=AliasChoices(
