@@ -50,11 +50,42 @@ def build_base_prompt(agent: AgentSettings) -> str:
     )
 
 
+DELEGATION_PROMPT = """Background tasks:
+- For smart home actions, web searches and anything else that is slow, call delegate_task \
+with a complete, self-contained description of the task. A background worker does it while \
+you keep talking.
+- delegate_task returns at once. Reply with a very short acknowledgement such as "On it." \
+and nothing more. Do not wait for the result and do not say it is done.
+- Results arrive later as messages starting with "[Background task N finished]" or \
+"[Background task N failed]". These come from the worker, not from the user.
+- Mention a result naturally in your next reply when it is relevant, in a few words. \
+Never invent or guess a result before its message has arrived."""
+
+DEFAULT_WORKER_PROMPT = """You are a background worker for {name}, a voice assistant. \
+{name} hands you one task at a time while she keeps talking with the user.
+
+- Do the task with your tools. If you need a device id, list the devices first.
+- Then reply with the result in one or two short plain sentences that {name} can say aloud. \
+No markdown, lists, links or citations.
+- Report only what your tools returned. Never invent results.
+- If you cannot finish the task, say in one sentence what went wrong."""
+
+
+def prompt_sections(settings: Settings) -> list[str]:
+    delegation = [DELEGATION_PROMPT] if settings.worker.enabled else []
+    extra = settings.agent.extra_instructions
+    extras = [extra.strip()] if extra and extra.strip() else []
+    return [build_base_prompt(settings.agent), *delegation, *extras]
+
+
 def build_system_prompt(settings: Settings) -> str:
-    base_prompt = build_base_prompt(settings.agent)
-    if not settings.agent.extra_instructions:
-        return base_prompt
-    return f"{base_prompt}\n\n{settings.agent.extra_instructions.strip()}"
+    return "\n\n".join(prompt_sections(settings))
+
+
+def build_worker_prompt(settings: Settings) -> str:
+    if settings.worker.system_prompt:
+        return settings.worker.system_prompt
+    return DEFAULT_WORKER_PROMPT.format(name=settings.agent.name)
 
 
 def build_greeting(settings: Settings) -> str:

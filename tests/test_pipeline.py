@@ -152,7 +152,7 @@ def test_build_context_carries_tools():
     context = build_context(settings, build_tools(settings))
     assert isinstance(context, LLMContext)
     tool_names = [tool.name for tool in context.tools.standard_tools]
-    assert tool_names == ["get_time", "list_devices", "set_device_power", "end_call"]
+    assert tool_names == ["get_time", "end_call"]
 
 
 def test_build_processors_order():

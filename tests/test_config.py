@@ -63,7 +63,11 @@ def test_defaults():
     assert settings.listening.speech_start_secs == 0.2
     assert settings.listening.speech_stop_secs == 0.2
     assert settings.listening.min_volume == 0.6
-    assert settings.tools.enabled == ["get_time", "list_devices", "set_device_power", "end_call"]
+    assert settings.tools.enabled == ["get_time", "end_call"]
+    assert settings.worker.tools == ["get_time", "list_devices", "set_device_power"]
+    assert settings.worker.enabled is True
+    assert settings.worker.announce_results is False
+    assert settings.worker.model == "claude-sonnet-5-5"
     assert settings.tools.smart_home_provider == "fake"
     assert settings.anthropic_api_key is None
     assert settings.openai_api_key is None
@@ -151,6 +155,7 @@ def test_repo_config_toml_sets_every_option():
         ("llm", "base_url"),
         ("llm", "temperature"),
         ("tts", "speaker"),
+        ("worker", "system_prompt"),
     }
     for section, model in Settings.model_fields.items():
         if model.annotation is None or not hasattr(model.annotation, "model_fields"):

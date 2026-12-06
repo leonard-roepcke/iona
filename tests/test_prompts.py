@@ -38,8 +38,17 @@ def test_default_prompt_explains_end_call():
 
 
 def test_system_prompt_override():
-    settings = load_settings(agent={"system_prompt": "You are a pirate."})
+    settings = load_settings(
+        agent={"system_prompt": "You are a pirate."}, worker={"enabled": False}
+    )
     assert build_system_prompt(settings) == "You are a pirate."
+
+
+def test_system_prompt_override_keeps_delegation_rules():
+    settings = load_settings(agent={"system_prompt": "You are a pirate."})
+    prompt = build_system_prompt(settings)
+    assert prompt.startswith("You are a pirate.")
+    assert "delegate_task" in prompt
 
 
 def test_greeting_is_short_and_named():
@@ -77,6 +86,7 @@ def test_extra_instructions_are_appended():
 
 def test_extra_instructions_extend_custom_prompt():
     settings = load_settings(
-        agent={"system_prompt": "You are a pirate.", "extra_instructions": "Say arr."}
+        worker={"enabled": False},
+        agent={"system_prompt": "You are a pirate.", "extra_instructions": "Say arr."},
     )
     assert build_system_prompt(settings) == "You are a pirate.\n\nSay arr."

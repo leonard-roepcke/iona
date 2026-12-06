@@ -9,7 +9,7 @@ from pipecat.processors.frame_processor import FrameDirection
 from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 
 from iona.config import load_settings
-from iona.tools import SMART_HOME_PROVIDERS, build_tools
+from iona.tools import SMART_HOME_PROVIDERS, build_tools, build_worker_tools, select_tools
 from iona.tools.base import (
     Tool,
     ToolResult,
@@ -195,7 +195,7 @@ def test_smart_home_providers_registry():
 def test_build_tools_default():
     tools = build_tools(load_settings(), clock=fixed_clock)
     names = [tool.name for tool in tools]
-    assert names == ["get_time", "list_devices", "set_device_power", "end_call"]
+    assert names == ["get_time", "end_call"]
 
 
 def test_build_tools_filtered():
@@ -210,7 +210,8 @@ def test_build_tools_empty():
 
 async def test_build_tools_uses_given_smart_home_and_clock():
     provider = FakeSmartHomeProvider()
-    tools = build_tools(load_settings(), clock=fixed_clock, smart_home=provider)
+    settings = load_settings(tools={"enabled": ["get_time", "set_device_power"]})
+    tools = build_tools(settings, clock=fixed_clock, smart_home=provider)
     await execute_tool(tools, "set_device_power", {"device_id": "desk_fan", "on": True})
     devices = {device.id: device for device in await provider.list_devices()}
     assert devices["desk_fan"].is_on is True
@@ -219,7 +220,9 @@ async def test_build_tools_uses_given_smart_home_and_clock():
 
 
 def test_build_tools_without_smart_home():
-    settings = load_settings(tools={"smart_home_provider": "none"})
+    settings = load_settings(
+        tools={"smart_home_provider": "none", "enabled": ["get_time", "set_device_power"]}
+    )
     names = [tool.name for tool in build_tools(settings)]
     assert "get_time" in names
     assert "set_device_power" not in names
@@ -346,3 +349,30 @@ def test_end_call_registered_on_llm():
     llm = RecordingLLM()
     register_tools_inplace(llm, build_tools(load_settings()))
     assert "end_call" in llm.registered
+
+
+def test_build_worker_tools_default():
+    tools = build_worker_tools(load_settings(), clock=fixed_clock)
+    assert [tool.name for tool in tools] == ["get_time", "list_devices", "set_device_power"]
+
+
+def test_build_worker_tools_never_include_end_call():
+    settings = load_settings(worker={"tools": ["get_time", "end_call"]})
+    assert [tool.name for tool in build_worker_tools(settings)] == ["get_time"]
+
+
+async def test_agent_and_worker_tools_share_a_smart_home():
+    provider = FakeSmartHomeProvider()
+    settings = load_settings(tools={"enabled": ["list_devices"]})
+    worker_tools = build_worker_tools(settings, smart_home=provider)
+    agent_tools = build_tools(settings, smart_home=provider)
+    await execute_tool(worker_tools, "set_device_power", {"device_id": "desk_fan", "on": True})
+    listed = await execute_tool(agent_tools, "list_devices", {})
+    fan = next(device for device in listed["devices"] if device["id"] == "desk_fan")
+    assert fan["is_on"] is True
+
+
+def test_select_tools_keeps_available_order():
+    tools = [make_echo_tool("first"), make_echo_tool("second"), make_echo_tool("third")]
+    selected = select_tools(tools, ["third", "first", "missing"])
+    assert [tool.name for tool in selected] == ["first", "third"]

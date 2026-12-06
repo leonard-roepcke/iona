@@ -134,8 +134,8 @@ language = "en"
 # Tools: what Iona can do
 # ---------------------------------------------------------------------------
 [tools]
-# Remove end_call if Iona should never hang up by herself. [] disables all tools.
-enabled = ["get_time", "list_devices", "set_device_power", "end_call"]
+# Iona's own tools. delegate_task is added automatically when [worker] is enabled.
+enabled = ["get_time", "end_call"]
 # fake (in-memory demo devices) or none
 smart_home_provider = "fake"
 
@@ -157,3 +157,29 @@ cors_origins = [
 ]
 # Built web UI served at / when it exists (cd web && npm ci && npm run build).
 web_dir = "web/dist"
+
+
+# ---------------------------------------------------------------------------
+# Worker: background AI for slow tasks (lights, web search, ...)
+# ---------------------------------------------------------------------------
+[worker]
+# Background worker AI that Iona hands slow tasks to (delegate_task) without waiting.
+enabled = true
+# Providers: anthropic (uses ANTHROPIC_API_KEY)
+provider = "anthropic"
+model = "claude-sonnet-5-5"
+max_tokens = 8000
+# Upper bound on model calls per task.
+max_iterations = 8
+# A task still running after this many seconds is cancelled and reported as failed.
+timeout_secs = 120
+# Anthropic server-side web search, at most web_search_max_uses searches per task.
+web_search = true
+web_search_max_uses = 5
+# Tools the worker may use: get_time, list_devices, set_device_power
+tools = ["get_time", "list_devices", "set_device_power"]
+# false: results are added to Iona's context silently and she mentions them in her next reply.
+# true: Iona speaks up as soon as a result arrives and she is not talking.
+announce_results = false
+# Leave unset to use the built-in worker prompt.
+# system_prompt = "You are a background worker ..."
