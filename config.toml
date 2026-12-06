@@ -74,7 +74,7 @@ name = "Iona"
 # system_prompt = "You are Iona, ..."
 greet_on_connect = true
 # Spoken as-is when you connect; {name} is replaced by the agent name.
-greeting = "{name} online."
+greeting = "{name} is online."
 
 [tools]
 enabled = ["get_time", "list_devices", "set_device_power", "end_call"]
