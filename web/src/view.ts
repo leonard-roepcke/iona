@@ -93,6 +93,8 @@ export function renderDetail_inplace(elements: Elements, detail: string): void {
 
 export function renderCall_inplace(elements: Elements, view: CallView): void {
   elements.callButton.dataset.action = view.action;
+  elements.callButton.classList.toggle("mn-btn--danger", view.action === "end");
+  elements.callButton.classList.toggle("mn-btn--secondary", view.action === "cancel");
   setText_inplace(elements.callLabel, view.label);
 }
 
@@ -101,6 +103,7 @@ export function renderMic_inplace(elements: Elements, view: MicView): void {
   elements.micToggle.disabled = view.disabled;
   elements.micToggle.setAttribute("aria-label", view.label);
   elements.micToggle.setAttribute("aria-pressed", String(view.pressed));
+  elements.micToggle.classList.toggle("mn-btn--danger", view.pressed);
 }
 
 export function renderError_inplace(elements: Elements, message: string | null): void {
@@ -210,25 +213,25 @@ function upsertEntry_inplace(list: HTMLOListElement, entry: TranscriptEntry): vo
 
 function createEntryItem(document: Document, entry: TranscriptEntry): HTMLLIElement {
   const item = document.createElement("li");
-  item.className = `message ${entry.speaker}`;
+  item.className = `app-message app-message--${entry.speaker}`;
   item.dataset.id = String(entry.id);
   const speaker = document.createElement("span");
-  speaker.className = "speaker";
+  speaker.className = "app-message__speaker";
   speaker.textContent = entry.speaker === "user" ? "You" : "Iona";
   const bubble = document.createElement("p");
-  bubble.className = "bubble";
+  bubble.className = "app-message__bubble";
   const text = document.createElement("span");
-  text.className = "text";
+  text.className = "app-message__text";
   const interim = document.createElement("span");
-  interim.className = "interim";
+  interim.className = "app-message__interim";
   bubble.append(text, interim);
   item.append(speaker, bubble);
   return item;
 }
 
 function fillEntryItem_inplace(item: HTMLLIElement, entry: TranscriptEntry): void {
-  const text = item.querySelector<HTMLElement>(".text");
-  const interim = item.querySelector<HTMLElement>(".interim");
+  const text = item.querySelector<HTMLElement>(".app-message__text");
+  const interim = item.querySelector<HTMLElement>(".app-message__interim");
   item.dataset.open = String(entry.open);
   if (text !== null) {
     setText_inplace(text, entry.text);

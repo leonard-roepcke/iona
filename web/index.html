@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Iona, a personal voice agent built on Pipecat." />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#07090d" />
+    <meta name="theme-color" content="#1a1b26" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,6 +14,7 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Iona</title>
+    <link rel="stylesheet" href="./vendor/moss-night/2.0.0/moss-night.css" />
     <script>
       try {
         const storedTheme = localStorage.getItem("iona.theme");
@@ -24,161 +25,136 @@
         document.documentElement.dataset.theme = "dark";
       }
     </script>
+    <script src="./vendor/moss-night/2.0.0/moss-night.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#call-button">Skip to call controls</a>
-    <div class="backdrop" aria-hidden="true"></div>
+    <a class="mn-skip" href="#call-button">Skip to call controls</a>
 
-    <div id="app" class="app" data-transcript="closed">
-      <header class="topbar">
-        <div class="brand">
-          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <circle cx="16" cy="16" r="13" class="brand-ring" />
-            <circle cx="16" cy="16" r="6.5" class="brand-core" />
-          </svg>
-          <span class="wordmark">Iona</span>
-        </div>
-        <button id="server-chip" class="chip" type="button" aria-haspopup="dialog" aria-controls="settings">
-          <span id="server-dot" class="chip-dot" data-health="unknown" aria-hidden="true"></span>
-          <span id="server-label" class="chip-label">localhost:7860</span>
+    <div id="app" class="app-shell" data-transcript="closed">
+      <header class="app-top">
+        <span class="mn-logo"><span class="mn-logo__mark"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /></svg></span>Iona</span>
+        <span class="mn-spacer"></span>
+        <button id="server-chip" class="mn-btn mn-btn--secondary mn-btn--sm app-server" type="button" aria-haspopup="dialog" aria-controls="settings">
+          <span id="server-dot" class="app-dot" data-health="unknown" aria-hidden="true"></span>
+          <span id="server-label" class="mn-truncate">localhost:7860</span>
         </button>
-        <button id="settings-open" class="icon-button" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="Settings" title="Settings">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-            <circle cx="15" cy="7" r="2" />
-            <circle cx="9" cy="17" r="2" />
-          </svg>
+        <button id="settings-open" class="mn-icon-btn" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="Settings" data-mn-tooltip="Settings" data-mn-tooltip-pos="bottom">
+          <i data-mn-icon="settings"></i>
         </button>
       </header>
 
-      <main id="main" class="stage">
-        <h1 class="visually-hidden">Iona voice console</h1>
-        <div id="visual" class="visual" data-state="idle">
-          <canvas id="orb" class="orb" aria-hidden="true"></canvas>
-          <div class="orb-fallback" aria-hidden="true"></div>
+      <main id="main" class="app-stage">
+        <h1 class="mn-sr-only">Iona voice console</h1>
+        <div id="visual" class="app-visual" data-state="idle">
+          <canvas id="orb" class="app-orb" aria-hidden="true"></canvas>
+          <div class="app-orb-fallback" aria-hidden="true"></div>
         </div>
 
-        <div class="status">
-          <p id="status-label" class="status-label" role="status" aria-live="polite" aria-atomic="true">Ready when you are</p>
-          <p id="status-detail" class="status-detail"></p>
+        <div class="app-status mn-stack mn-gap-1">
+          <p id="status-label" class="app-status__label" role="status" aria-live="polite" aria-atomic="true">Ready when you are</p>
+          <p id="status-detail" class="app-status__detail mn-small mn-muted mn-nums"></p>
         </div>
 
-        <div id="error" class="error" role="alert" hidden>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7.5v5.5M12 16.2v.3" />
-          </svg>
-          <p id="error-text" class="error-text"></p>
-          <button id="error-settings" class="text-button" type="button">Settings</button>
+        <div id="error" class="mn-alert mn-alert--danger app-error" role="alert" hidden>
+          <i data-mn-icon="alert"></i>
+          <p id="error-text" class="app-error__text"></p>
+          <button id="error-settings" class="mn-btn mn-btn--ghost mn-btn--sm" type="button">Settings</button>
         </div>
 
-        <aside id="transcript-panel" class="transcript-panel" aria-labelledby="transcript-title" hidden>
-          <div class="panel-header">
-            <h2 id="transcript-title" class="panel-title">Transcript</h2>
-            <div class="panel-actions">
-              <button id="clear-transcript" class="text-button" type="button">Clear</button>
-              <button id="transcript-close" class="icon-button small" type="button" aria-label="Hide transcript">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6 6 18" />
-                </svg>
+        <aside id="transcript-panel" class="mn-card app-transcript" aria-labelledby="transcript-title" hidden>
+          <div class="mn-card__head">
+            <h2 id="transcript-title">Transcript</h2>
+            <div class="mn-row mn-row--nowrap mn-gap-1">
+              <button id="clear-transcript" class="mn-btn mn-btn--ghost mn-btn--sm" type="button">Clear</button>
+              <button id="transcript-close" class="mn-icon-btn app-transcript__close" type="button" aria-label="Hide transcript">
+                <i data-mn-icon="x"></i>
               </button>
             </div>
           </div>
-          <ol id="transcript" class="transcript" aria-live="polite" aria-relevant="additions text" aria-label="Conversation transcript"></ol>
-          <p id="transcript-empty" class="transcript-empty">Your conversation with Iona will appear here.</p>
+          <ol id="transcript" class="app-messages" aria-live="polite" aria-relevant="additions text" aria-label="Conversation transcript"></ol>
+          <div id="transcript-empty" class="mn-empty">
+            <div class="mn-empty__icon"><i data-mn-icon="list"></i></div>
+            <p>Your conversation with Iona will appear here.</p>
+          </div>
         </aside>
 
-        <div class="dock" role="group" aria-label="Call controls">
-          <button id="mic-toggle" class="round-button" type="button" aria-pressed="false" aria-label="Microphone off" title="Mute (M)" disabled>
-            <svg class="icon icon-mic" viewBox="0 0 24 24" aria-hidden="true">
+        <div class="app-dock mn-row mn-row--center mn-row--nowrap mn-gap-4" role="group" aria-label="Call controls">
+          <button id="mic-toggle" class="mn-btn mn-btn--secondary mn-btn--lg app-round" type="button" aria-pressed="false" aria-label="Microphone off" title="Mute (M)" disabled>
+            <svg class="app-icon app-icon--mic" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="9" y="3" width="6" height="11" rx="3" />
               <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
             </svg>
-            <svg class="icon icon-mic-off" viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="app-icon app-icon--mic-off" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 9.4V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5M5.5 11a6.5 6.5 0 0 0 10.4 5.2M18.5 11a6.4 6.4 0 0 1-.6 2.7M12 17.5V21M4 4l16 16" />
             </svg>
           </button>
 
-          <button id="call-button" class="call-button" type="button" data-action="start">
-            <span class="call-glow" aria-hidden="true"></span>
-            <svg class="icon icon-call" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6.6 3.5h2.6l1.5 4-2 1.3a11 11 0 0 0 6.5 6.5l1.3-2 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z" />
-            </svg>
-            <svg class="icon icon-end" viewBox="0 0 24 24" aria-hidden="true">
+          <button id="call-button" class="mn-btn mn-btn--lg app-call" type="button" data-action="start">
+            <i class="app-call__start" data-mn-icon="phone"></i>
+            <svg class="app-icon app-call__end" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3.2 13.6c4.9-4.3 12.7-4.3 17.6 0l-1.4 2.9-3.6-.9-.6-2.6a10 10 0 0 0-6.4 0l-.6 2.6-3.6.9Z" />
             </svg>
-            <span class="spinner" aria-hidden="true"></span>
-            <span id="call-label" class="call-label">Start call</span>
+            <span class="mn-spinner app-call__spinner" aria-hidden="true"></span>
+            <span id="call-label">Start call</span>
           </button>
 
-          <button id="transcript-toggle" class="round-button" type="button" aria-expanded="false" aria-controls="transcript-panel" aria-label="Show transcript" title="Transcript (T)">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 6.5h14M5 11.5h10M5 16.5h7" />
-            </svg>
-            <span id="transcript-count" class="count" aria-hidden="true" hidden></span>
+          <button id="transcript-toggle" class="mn-btn mn-btn--secondary mn-btn--lg app-round" type="button" aria-expanded="false" aria-controls="transcript-panel" aria-label="Show transcript" title="Transcript (T)">
+            <i data-mn-icon="list"></i>
+            <span id="transcript-count" class="mn-badge mn-badge--accent app-count" aria-hidden="true" hidden></span>
           </button>
         </div>
       </main>
 
-
-      <footer class="footer">
-        <p>
-          Iona is an AI voice agent. Responses are generated by AI and may be inaccurate.
-          <a href="https://github.com/leonard-roepcke/iona" rel="noopener">Source</a>
-        </p>
+      <footer class="app-footer mn-xs mn-muted mn-center">
+        Iona is an AI voice agent. Responses are generated by AI and may be inaccurate.
+        <a href="https://github.com/leonard-roepcke/iona" rel="noopener">Source</a>
       </footer>
     </div>
 
-    <dialog id="settings" class="sheet" aria-labelledby="settings-title">
-      <form id="settings-form" class="sheet-body" method="dialog" novalidate>
-        <div class="sheet-header">
-          <h2 id="settings-title" class="sheet-title">Settings</h2>
-          <button class="icon-button small" type="submit" value="cancel" aria-label="Close settings" formnovalidate>
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
+    <dialog id="settings" class="mn-modal" aria-labelledby="settings-title">
+      <form id="settings-form" class="mn-modal__box mn-form" method="dialog" novalidate>
+        <div class="mn-modal__head">
+          <h2 id="settings-title">Settings</h2>
+          <button class="mn-icon-btn" type="submit" value="cancel" aria-label="Close settings" formnovalidate>
+            <i data-mn-icon="x"></i>
           </button>
         </div>
 
-        <div class="field">
-          <label for="server-url" class="field-label">Server URL</label>
-          <input id="server-url" name="server-url" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="http://localhost:7860" aria-describedby="server-url-hint server-test-result" />
-          <p id="server-url-hint" class="hint">Start the server on your computer with <code>uv run iona</code>.</p>
-        </div>
-
-        <div class="test-row">
-          <button id="server-test" class="secondary-button" type="button">Test connection</button>
-          <p id="server-test-result" class="test-result" role="status" aria-live="polite"></p>
-        </div>
-
-        <div id="voice-field" class="field voice-field" hidden>
-          <label for="voice-select" class="field-label">Voice</label>
-          <div class="select-wrap">
-            <select id="voice-select" name="voice" aria-describedby="voice-hint"></select>
-            <svg class="icon select-chevron" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m7 10 5 5 5-5" />
-            </svg>
+        <div class="mn-stack mn-gap-5">
+          <div class="mn-stack mn-gap-3">
+            <div class="mn-field">
+              <label for="server-url" class="mn-label">Server URL</label>
+              <input id="server-url" class="mn-input app-mono" name="server-url" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="http://localhost:7860" aria-describedby="server-url-hint server-test-result" />
+              <p id="server-url-hint" class="mn-hint">Start the server on your computer with <code>uv run iona</code>.</p>
+            </div>
+            <div class="mn-row mn-gap-3">
+              <button id="server-test" class="mn-btn mn-btn--secondary mn-btn--sm" type="button">Test connection</button>
+              <p id="server-test-result" class="app-test-result mn-small" role="status" aria-live="polite"></p>
+            </div>
           </div>
-          <p id="voice-hint" class="hint voice-hint" hidden>Applies to the next call.</p>
+
+          <div id="voice-field" class="mn-field" hidden>
+            <label for="voice-select" class="mn-label">Voice</label>
+            <select id="voice-select" class="mn-select" name="voice" aria-describedby="voice-hint"></select>
+            <p id="voice-hint" class="mn-hint" hidden>Applies to the next call.</p>
+          </div>
+
+          <fieldset class="mn-fieldset">
+            <legend>Appearance</legend>
+            <div class="mn-segmented" role="radiogroup" aria-label="Appearance">
+              <label><input id="theme-system" type="radio" name="theme" value="system" /><span>System</span></label>
+              <label><input id="theme-dark" type="radio" name="theme" value="dark" /><span>Dark</span></label>
+              <label><input id="theme-light" type="radio" name="theme" value="light" /><span>Light</span></label>
+            </div>
+          </fieldset>
+
+          <p id="settings-error" class="mn-alert mn-alert--danger" role="alert" hidden></p>
         </div>
 
-        <fieldset class="field segmented-field">
-          <legend class="field-label">Appearance</legend>
-          <div class="segmented">
-            <input id="theme-system" type="radio" name="theme" value="system" />
-            <label for="theme-system">System</label>
-            <input id="theme-dark" type="radio" name="theme" value="dark" />
-            <label for="theme-dark">Dark</label>
-            <input id="theme-light" type="radio" name="theme" value="light" />
-            <label for="theme-light">Light</label>
-          </div>
-        </fieldset>
-
-        <p id="settings-error" class="field-error" role="alert" hidden></p>
-
-        <div class="sheet-footer">
-          <p class="hint">Shortcuts: <kbd>M</kbd> mute, <kbd>T</kbd> transcript.</p>
-          <button id="settings-save" class="primary-button" type="submit" value="save">Done</button>
+        <div class="mn-modal__foot app-settings-foot">
+          <p class="mn-hint mn-tablet-up">Shortcuts: <kbd class="mn-kbd">M</kbd> mute, <kbd class="mn-kbd">T</kbd> transcript.</p>
+          <span class="mn-spacer"></span>
+          <button id="settings-save" class="mn-btn" type="submit" value="save">Done</button>
         </div>
       </form>
     </dialog>

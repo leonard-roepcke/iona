@@ -3,8 +3,8 @@ import type { ThemePreference } from "./storage";
 export type Theme = "light" | "dark";
 
 export const THEME_COLORS: Record<Theme, string> = {
-  dark: "#07090d",
-  light: "#f4f6fa",
+  dark: "#1a1b26",
+  light: "#f3efe6",
 };
 
 export function resolveTheme(preference: ThemePreference, systemPrefersDark: boolean): Theme {

@@ -1,9 +1,4 @@
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
-import "./style.css";
-import "./components.css";
-import "./call.css";
-import "./sheet.css";
+import "./app.css";
 import { callView, micView, serverLabel, statusDetail } from "./controls";
 import { demoLevels, DEMO_TRANSCRIPT, parseDemoState } from "./demo";
 import { classifyDisconnect, needsHealthProbe, parseCallEnded } from "./ending";
